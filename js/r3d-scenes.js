@@ -321,7 +321,32 @@
 
   /* ----- 책상 ----- */
   function book(c, th = 0.14) { const g = G(); box(g, 0.52, th, 0.7, c, 0, th / 2, 0); box(g, 0.5, th - 0.05, 0.66, '#fffdf5', 0.03, th / 2, 0); box(g, 0.3, 0.012, 0.14, '#fff3b0', 0, th + 0.004, -0.14); return g; }
-  function bookUp(c, th = 0.14) { const g = G(); box(g, th, 0.7, 0.5, c, 0, 0.35, 0); box(g, th + 0.012, 0.18, 0.02, '#fff3b0', 0, 0.46, 0.25); box(g, th - 0.05, 0.02, 0.46, '#fffdf5', 0, 0.7, 0); return g; }
+  // 책등(제목이 있는 면)에 글씨를 그려 붙인 판. 제목은 위에서 아래로 읽고, 위쪽에 띠, 아래쪽에 출판사 표시가 있어요.
+  function spineTex(c, title, th) {
+    const cv = document.createElement('canvas'), W = th > 0.1 ? 72 : 44, H = 300; cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), col = new T.Color(c), lum = 0.3 * col.r + 0.59 * col.g + 0.11 * col.b, ink = lum > 0.6 ? '#3b2f2f' : '#ffffff';
+    x.fillStyle = c; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(0, 10, W, 10); x.fillRect(0, 26, W, 4); x.fillRect(0, H - 30, W, 4);
+    x.fillStyle = ink; x.beginPath(); x.arc(W / 2, H - 14, W * 0.13, 0, 7); x.fill();
+    if (title) {
+      x.save(); x.translate(W / 2, 40); x.rotate(Math.PI / 2); x.textAlign = 'left'; x.textBaseline = 'middle';
+      let fs = Math.round(W * 0.5); x.font = 'bold ' + fs + 'px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+      while (x.measureText(title).width > H - 100 && fs > 12) { fs -= 2; x.font = 'bold ' + fs + 'px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif'; }
+      x.fillStyle = ink; x.fillText(title, 0, 0); x.restore();
+    }
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; return t;
+  }
+  // 책장에 꽂힌 책: 책등(제목)이 앞을 보고, 제목은 위에서 아래로, 위쪽 면은 종이 단면이 보여요
+  function bookUp(c, th = 0.14, title = '') {
+    const g = G(), W = 0.5, H = 0.7;
+    box(g, th, H, W, c, 0, H / 2, 0);
+    box(g, th - 0.05, H - 0.03, 0.012, '#fffdf5', 0, H / 2, -W / 2 + 0.002);
+    box(g, th - 0.05, 0.02, W - 0.06, '#fffdf5', 0, H + 0.002, -0.02);
+    box(g, th - 0.05, 0.02, W - 0.06, '#fffdf5', 0, -0.002 + 0.01, -0.02);
+    const sp = new T.Mesh(new T.PlaneGeometry(th, H - 0.02), new T.MeshBasicMaterial({ map: spineTex(c, title, th) }));
+    sp.position.set(0, H / 2, W / 2 + 0.002); g.add(sp);
+    return g;
+  }
   function notebook(c, o = {}) {
     const g = book(c, 0.07);
     if (o.band) box(g, 0.06, 0.075, 0.71, '#3b2f2f', 0.16, 0.04, 0);
@@ -647,23 +672,23 @@
     shell(scene, { floor: '#dcc39a', line: '#c4a777', wall: '#e3f1e0', wall2: '#eef7ec', base: '#8fbf8a', win: 5.2, rug: ['#ffe08a', '#fff3c4'] });
     box(scene, 0.06, 1.1, 1.6, '#c98a55', -6.12, 2.1, -1.5); box(scene, 0.07, 0.9, 1.4, '#fff7e8', -6.11, 2.1, -1.5);
   };
-  const bk = (c, th) => ({ make: () => book(c, th), up: () => bookUp(c, th) });
+  const bk = (c, th, t) => ({ make: () => book(c, th), up: () => bookUp(c, th, t) });
   const st = (fn, L) => ({ make: fn, up: () => stand(fn(), L) });
   SC.desk = [{
     room: studyRoom, tip: '책, 공책, 프린트물을 주워서 알맞은 칸에 정리해요.',
     places: {
-      book: { x: -4.2, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, build: g => F.bookStand(g, '#e8635a', '#c14f47'), slots: [[-0.6, 0.9, 0.05], [-0.32, 0.9, 0.05], [-0.04, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
-      note: { x: -1.9, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, build: g => F.bookStand(g, '#6c8cf5', '#4f6fd6'), slots: [[-0.6, 0.9, 0.05], [-0.36, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      book: { x: -4.2, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#e8635a', '#c14f47'), slots: [[-0.6, 0.9, 0.05], [-0.32, 0.9, 0.05], [-0.04, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      note: { x: -1.9, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#6c8cf5', '#4f6fd6'), slots: [[-0.6, 0.9, 0.05], [-0.36, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
       file: { x: 0.6, z: -4.4, w: 2.0, d: 1.1, ly: 2.3, build: F.fileDesk, slots: [[-0.14, 1.03, -0.07], [0.12, 1.03, 0.07]], store: () => sheetUp() },
       low: { x: 3.3, z: -4.45, w: 2.0, d: 1.0, ly: 3.1, build: F.lowShelf, slots: [[-0.45, 0.1, 0.12], [0.45, 0.1, 0.14]], grow: 1 }
     },
     look: {
-      '동화책': bk('#e8635a'), '과학 만화책': bk('#6dbb72'), '위인전': bk('#4a90d9'),
-      '수학 공책': { make: () => notebook('#8fd6ff'), up: () => bookUp('#8fd6ff', 0.08) },
-      '일기장': { make: () => notebook('#f27ba6', { band: 1 }), up: () => bookUp('#f27ba6', 0.08) },
+      '동화책': bk('#e8635a', 0.14, '동화책'), '과학 만화책': bk('#6dbb72', 0.14, '과학만화'), '위인전': bk('#4a90d9', 0.14, '위인전'),
+      '수학 공책': { make: () => notebook('#8fd6ff'), up: () => bookUp('#8fd6ff', 0.1, '수학') },
+      '일기장': { make: () => notebook('#f27ba6', { band: 1 }), up: () => bookUp('#f27ba6', 0.1, '일기장') },
       '가정 통신문': { make: () => sheet('#e8974a') }, '수학 학습지': { make: () => sheet('#6c8cf5') },
       '무거운 백과사전': { make: ency }, '가끔 쓰는 물감 세트': { make: paint },
-      '요리책': bk('#e8974a'), '영어 공책': { make: () => notebook('#6dbb72'), up: () => bookUp('#6dbb72', 0.08) },
+      '요리책': bk('#e8974a', 0.14, '요리책'), '영어 공책': { make: () => notebook('#6dbb72'), up: () => bookUp('#6dbb72', 0.1, '영어') },
       '알림 프린트': { make: () => sheet('#6dbb72') }, '무거운 사전': { make: ency }
     }
   }, {

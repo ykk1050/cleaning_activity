@@ -295,7 +295,7 @@
       add(M.blanket(false), -4.4, 0.8, -2.4, 2.2); add(M.umbrella(false), 1.7, 0, -0.5); add(M.soccer(false), -1.0, 0, 1.5); add(M.bear(), 1.0, 0, 1.6, 1.2, 0.5); add(M.socks(), -0.5, 0, -0.7); add(M.emptyBox(), 2.3, 0, 0.9, 1.1, 0.4);
     }
     if (!done('closet')) { add(M.lay('tee', '#ffd24a'), -3.5, 0, 1.9, 1.2, 0.4); add(M.lay('jeans', '#4a6fb5'), -3.8, 0, 3.5, 1.2, -0.5); add(M.lay('jacket', '#e8635a'), -2.9, 0, 4.2, 1.1, 1.2); }
-    if (done('desk')) ['#e8635a', '#6c8cf5', '#ffd24a', '#6dbb72'].forEach((c, i) => add(M.bookUp(c), 3.7 + i * 0.2, 0.08, -4.3, 0.9));
+    if (done('desk')) [['#e8635a', '동화책'], ['#6c8cf5', '위인전'], ['#ffd24a', '수학'], ['#6dbb72', '과학만화']].forEach((c, i) => add(M.bookUp(c[0], 0.14, c[1]), 3.7 + i * 0.2, 0.08, -4.3, 0.9));
     else { add(M.book('#e8635a'), -2.2, 0, -2.9, 1.2, 0.5); add(M.sheet(), -0.2, 0, -3.0, 1.2, -0.3); add(M.book('#6dbb72'), 0.7, 0, -3.2, 1.2, 1.0); }
     if (!done('trash')) { add(M.can(false), 1.3, 0, 3.7, 1.2); add(M.banana(), -2.9, 0, 3.4, 1.2); add(M.can(true), 0.9, 0, 4.4, 1.2); }
     box(scene, 0.75, 0.06, 0.55, '#3a3f55', -4.5, 0.99, -1.2); box(scene, 0.65, 0.01, 0.45, done('digital') ? '#9fdcff' : '#e8635a', -4.5, 1.022, -1.2);
