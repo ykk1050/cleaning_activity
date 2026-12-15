@@ -280,8 +280,10 @@
     if (puffy) for (let i = 0; i < 4; i++) box(g, w, h / 4 - 0.025, t * 1.9, c, 0, -(i + 0.5) * h / 4, 0);
     else box(g, w, h, t, c, 0, -h / 2, 0);
     if (!none) [-1, 1].forEach(s => {
-      const len = long ? 0.6 : 0.26, sw = puffy ? 0.22 : 0.18;
-      box(g, sw, len, t * (puffy ? 1.7 : 0.9), c, s * (w / 2 + sw * 0.3 + (long ? 0.06 : 0.07)), -len / 2 - 0.04, 0).rotation.z = s * (long ? 0.28 : 0.85);
+      // 소매는 어깨(몸통 윗모서리)에서 시작해 바깥으로 벌어져요. 몸통과 겹치게 붙여서 떨어지지 않아요.
+      const len = long ? 0.62 : 0.3, sw = puffy ? 0.24 : 0.19, sl = G();
+      sl.position.set(s * (w / 2 - sw * (long ? 0.15 : 0.35)), -0.05, 0); sl.rotation.z = s * (long ? 0.42 : 0.75);
+      box(sl, sw, len, t * (puffy ? 1.7 : 0.9), c, 0, -len / 2 + 0.03, 0); g.add(sl);
     });
     if (kind === 'tank') { [-1, 1].forEach(s => box(g, 0.09, 0.14, t, c, s * w * 0.3, 0.05, 0)); }
     else box(g, 0.24, 0.06, t + 0.014, o.neck || '#ffffff', 0, -0.03, 0);
