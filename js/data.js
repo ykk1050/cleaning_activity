@@ -307,6 +307,34 @@ const REWARDS = [
   { n: 15, e: '🎊', name: '반짝 가랜드' },
   { n: 18, e: '🏆', name: '정리왕 트로피' }
 ];
+// 방 꾸미기: 벽지와 깔개는 별(n)을 모으거나 먼지 대왕(boss: 남은 하트 수)을 물리치면 열려요
+const WALLS = [
+  { id: 'cream', name: '크림', e: '🟨', n: 0, wall: '#ffe0ae', wall2: '#ffebc9', base: '#d89a58' },
+  { id: 'sky', name: '하늘', e: '🟦', n: 4, wall: '#cfe9ff', wall2: '#e2f2ff', base: '#7fb3e0' },
+  { id: 'mint', name: '민트', e: '🟩', n: 8, wall: '#c9f0e3', wall2: '#def7ee', base: '#6cc2a8' },
+  { id: 'pink', name: '분홍', e: '🟥', n: 12, wall: '#ffd6e2', wall2: '#ffe6ee', base: '#e69ab4' },
+  { id: 'lilac', name: '보라', e: '🟪', n: 16, wall: '#e3d6ff', wall2: '#efe6ff', base: '#a68ce0' },
+  { id: 'gold', name: '황금', e: '🌟', boss: 1, wall: '#ffe58a', wall2: '#fff0b0', base: '#d9a21f' }
+];
+const RUGS = [
+  { id: 'pink', name: '분홍', e: '🌸', n: 0, rg: ['#ffc9d6', '#ffe3ea'] },
+  { id: 'sky', name: '하늘', e: '☁️', n: 2, rg: ['#a8d8ff', '#d6eeff'] },
+  { id: 'green', name: '초록', e: '🍀', n: 6, rg: ['#a8e0b0', '#d6f3da'] },
+  { id: 'yellow', name: '노랑', e: '🌼', n: 10, rg: ['#ffd96b', '#fff0b8'] },
+  { id: 'purple', name: '보라', e: '🔮', n: 14, rg: ['#c6aef5', '#e6dcff'] },
+  { id: 'gold', name: '왕관', e: '👑', boss: 3, rg: ['#ffcf4a', '#ffe99a'] }
+];
+const deLock = o => (o.boss ? (o.boss >= 3 ? '👑 하트 3개로 결전 승리' : '👑 결전 승리') : '★' + o.n);
+const deOpen = o => (o.boss ? save.boss >= o.boss : totalStars() >= (o.n || 0));
+// 지금 방에 적용된 꾸미기 (잠긴 것을 골라 두었거나 저장이 이상하면 기본으로)
+function decoNow() {
+  const dc = save.deco && typeof save.deco === 'object' ? save.deco : (save.deco = {});
+  if (!Array.isArray(dc.off)) dc.off = [];
+  const w = WALLS.find(o => o.id === dc.wall && deOpen(o)) || WALLS[0];
+  const r = RUGS.find(o => o.id === dc.rug && deOpen(o)) || RUGS[0];
+  return { wall: w, rug: r, off: dc.off };
+}
+const rewardOn = r => totalStars() >= r.n && !decoNow().off.includes(r.n);
 /* ---------- 매번 같은 물건만 나오지 않게 ----------
    라운드마다 기본 물건(items) 옆에 바꿔 낼 수 있는 여분(extra)을 둡니다. 여분은 alt에 적은 기본 물건 자리에 대신 나옵니다.
    그래서 판마다 칸별 물건 개수·난이도는 그대로고, 어떤 물건이 나오는지만 달라집니다. */

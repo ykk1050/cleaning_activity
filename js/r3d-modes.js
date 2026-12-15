@@ -277,7 +277,8 @@
     const done = id => starsOf(id) > 0, total = totalStars(), prog = clearedCount() / MISSIONS.length;
     const dim = c => '#' + new T.Color(c).lerp(new T.Color('#b5a58c'), (1 - prog) * 0.6).getHexString();
     const V = makeView($('#view'), { fitL: [0.96, -0.96], fitP: [0.96, -0.96], topPad: 10, light: 1.45 + 0.65 * prog, clear: dim('#fff0d2') }), scene = V.scene;
-    shell(scene);
+    const dc = decoNow();
+    shell(scene, { wall: dc.wall.wall, wall2: dc.wall.wall2, base: dc.wall.base, rug: dc.rug.rg });
     if (!done('clean')) box(scene, 1.8, 1.3, 0.06, mat('#aeb6ba', false, 0.96), 1.65, 2.1, -5.04);
     const S = {
       bed: { x: -4.5, z: -3.1, w: 2.8, d: 3.7 }, desk: { x: -0.9, z: -4.35, w: 2.6, d: 1.2 }, shelf: { x: 4.3, z: -4.45, w: 2.0, d: 1.0 },
@@ -299,12 +300,12 @@
     if (!done('trash')) { add(M.can(false), 1.3, 0, 3.7, 1.2); add(M.banana(), -2.9, 0, 3.4, 1.2); add(M.can(true), 0.9, 0, 4.4, 1.2); }
     box(scene, 0.75, 0.06, 0.55, '#3a3f55', -4.5, 0.99, -1.2); box(scene, 0.65, 0.01, 0.45, done('digital') ? '#9fdcff' : '#e8635a', -4.5, 1.022, -1.2);
     // 꾸미기 보상
-    if (total >= 3) add(cactus(), -1.9, 1.29, -4.4, 1.1);
-    if (total >= 6) face(scene, '🌈', 0.9, 0.7, -6.06, 2.2, 0.2).rotation.y = PI / 2;
-    const pet = total >= 9 ? add(cat(), 1.3, 0, -1.4, 1.2, -0.5) : null;
-    if (total >= 12) [['#e8635a', 0], ['#ffd24a', 0.5], ['#6c8cf5', -0.45]].forEach((d, i) => { ball(scene, 0.36, d[0], -2.7 + d[1], 2.5 + i * 0.3, -4.7).scale.y = 1.15; box(scene, 0.015, 2.0 + i * 0.3, 0.015, '#888', -2.7 + d[1] * 0.6, 1.2 + i * 0.15, -4.7).rotation.z = d[1] * 0.28; });
-    if (total >= 15) for (let i = 0; i < 12; i++) cone(scene, 0.17, 0.32, ['#f27ba6', '#ffd24a', '#3bb8a5', '#6c8cf5', '#e8974a'][i % 5], -5.4 + i * 0.98, 3.05 - Math.sin(i / 11 * PI) * 0.25, -5.1, 4).rotation.x = PI;
-    if (total >= 18) add(trophy(), 4.9, 2.04, -4.65, 1.2);
+    if (rewardOn({ n: 3 })) add(cactus(), -1.9, 1.29, -4.4, 1.1);
+    if (rewardOn({ n: 6 })) face(scene, '🌈', 0.9, 0.7, -6.06, 2.2, 0.2).rotation.y = PI / 2;
+    const pet = rewardOn({ n: 9 }) ? add(cat(), 1.3, 0, -1.4, 1.2, -0.5) : null;
+    if (rewardOn({ n: 12 })) [['#e8635a', 0], ['#ffd24a', 0.5], ['#6c8cf5', -0.45]].forEach((d, i) => { ball(scene, 0.36, d[0], -2.7 + d[1], 2.5 + i * 0.3, -4.7).scale.y = 1.15; box(scene, 0.015, 2.0 + i * 0.3, 0.015, '#888', -2.7 + d[1] * 0.6, 1.2 + i * 0.15, -4.7).rotation.z = d[1] * 0.28; });
+    if (rewardOn({ n: 15 })) for (let i = 0; i < 12; i++) cone(scene, 0.17, 0.32, ['#f27ba6', '#ffd24a', '#3bb8a5', '#6c8cf5', '#e8974a'][i % 5], -5.4 + i * 0.98, 3.05 - Math.sin(i / 11 * PI) * 0.25, -5.1, 4).rotation.x = PI;
+    if (rewardOn({ n: 18 })) add(trophy(), 4.9, 2.04, -4.65, 1.2);
 
     const solids = Object.keys(S).map(k => S[k]);
     const blocked = (x, z) => wall(x, z) || solids.some(s => inRect(x, z, s, 0.32));

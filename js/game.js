@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.004';
+const VERSION = 'v1.005';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -14,7 +14,7 @@ const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /* ---------- 저장 (막혀 있어도 게임은 계속) ---------- */
 function loadSave() {
-  const d = { best: {}, boss: 0, mute: false, intro: false };
+  const d = { best: {}, boss: 0, mute: false, intro: false, deco: {} };
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(d, j); } catch (e) { /* 저장 불가 */ }
   return d;
 }
@@ -104,7 +104,7 @@ function openMenu(ctx) {
     else if (a === 'hub') showHub();
     else if (a === 'title') showTitle();
     else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별과 꾸미기 보상이 사라져요.</small>', () => {
-      save = { best: {}, boss: 0, mute: save.mute, intro: false }; store(); showTitle();
+      save = { best: {}, boss: 0, mute: save.mute, intro: false, deco: {} }; store(); showTitle();
     }, () => openMenu(ctx));
   });
 }
@@ -176,11 +176,12 @@ function emo(x, y, z, ch, size = 30, extra = '') { const p = P(x, y, z); return 
 function roomSvg() {
   const done = id => starsOf(id) > 0;
   const total = totalStars(), cc = clearedCount();
-  const has = n => total >= n;
+  const has = n => rewardOn({ n });
+  const dc = decoNow();
   let s = '';
   // 벽과 바닥
-  s += poly([P(0, 0, 0), P(0, 10, 0), P(0, 10, 6), P(0, 0, 6)], '#ffe6c2');
-  s += poly([P(0, 0, 0), P(10, 0, 0), P(10, 0, 6), P(0, 0, 6)], '#ffd7a3');
+  s += poly([P(0, 0, 0), P(0, 10, 0), P(0, 10, 6), P(0, 0, 6)], dc.wall.wall2);
+  s += poly([P(0, 0, 0), P(10, 0, 0), P(10, 0, 6), P(0, 0, 6)], dc.wall.wall);
   s += poly([P(0, 0), P(10, 0), P(10, 10), P(0, 10)], '#e8c08c');
   for (let i = 2; i < 10; i += 2) s += ln(P(i, 0), P(i, 10), 'rgba(140,90,40,.18)', 1.500);
   s += ln(P(0, 0, 0), P(0, 0, 6), 'rgba(140,90,40,.25)', 2);
@@ -196,7 +197,7 @@ function roomSvg() {
   if (!wOpen) s += emo(0.5, 0.4, 5.5, '🕸️', 34, 'opacity=".75"');
   // 깔개
   const rc = P(5.600, 5.5);
-  s += `<ellipse cx="${rc[0]}" cy="${rc[1]}" rx="104" ry="60" fill="#ffc9d6"/><ellipse cx="${rc[0]}" cy="${rc[1]}" rx="78" ry="45" fill="#ffe3ea"/>`;
+  s += `<ellipse cx="${rc[0]}" cy="${rc[1]}" rx="104" ry="60" fill="${dc.rug.rg[0]}"/><ellipse cx="${rc[0]}" cy="${rc[1]}" rx="78" ry="45" fill="${dc.rug.rg[1]}"/>`;
   // 옷장
   s += box(0.4, 0.2, 0, 3, 1.700, 5, '#e9a85c');
   s += ln(P(1.900, 1.900, 0.15), P(1.900, 1.900, 4.850), 'rgba(120,70,20,.5)', 2.5);
@@ -266,15 +267,25 @@ function roomSvg() {
 }
 
 /* ---------- 방(허브) 화면 ---------- */
-function showHub() {
+function decoPanel() {
+  const dc = decoNow(), total = totalStars();
+  const sw = (o, k, col, sel) => { const lk = !deOpen(o); return `<button class="sw${sel ? ' sel' : ''}${lk ? ' lock' : ''}" data-k="${k}" data-id="${o.id}" data-lock="${deLock(o)}" style="--c:${col}" aria-label="${esc(o.name)}${lk ? ' 잠김' : ''}"><span>${lk ? '🔒' : o.e}</span><small>${lk ? deLock(o) : esc(o.name)}</small></button>`; };
+  return `<div class="p-head"><h1>🎨 방 꾸미기</h1></div>
+    <p class="p-hint">마음에 드는 것을 눌러 방을 꾸며요!</p>
+    <div class="dsec"><h3>벽지</h3><div class="dgrid">${WALLS.map(o => sw(o, 'wall', o.wall, o === dc.wall)).join('')}</div></div>
+    <div class="dsec"><h3>깔개</h3><div class="dgrid">${RUGS.map(o => sw(o, 'rug', o.rg[0], o === dc.rug)).join('')}</div></div>
+    <div class="dsec"><h3>소품 (눌러서 켜고 끄기)</h3><div class="dgrid">${REWARDS.map(r => { const lk = total < r.n, on = !lk && !dc.off.includes(r.n); return `<button class="sw prop${on ? ' sel' : ''}${lk ? ' lock' : ''}" data-k="prop" data-id="${r.n}" data-lock="★${r.n}" style="--c:#fff3c4" aria-label="${esc(r.name)}${lk ? ' 잠김' : on ? ' 켜짐' : ' 꺼짐'}"><span>${lk ? '🔒' : r.e}</span><small>${lk ? '★' + r.n : esc(r.name)}</small></button>`; }).join('')}</div></div>
+    <button class="btn big" id="ddone">✔ 다 꾸몄어요</button>`;
+}
+function showHub(decoMode) {
   cur = null;
   const total = totalStars(), max = MISSIONS.length * 3, pct = Math.round(total / max * 100);
   const bossOpen = allCleared();
   const next = REWARDS.find(r => r.n > total);
   screen('hub', `
     <div class="hub-room">${R3.ok() ? R3.kit.VIEW_HTML + '<div class="r3d-bubble hide" id="bubble"></div>' : roomSvg()}</div>
-    <aside class="panel">
-      <div class="p-head"><h1>✨ 나의 방</h1><button class="ibtn" id="opt" aria-label="설정">⚙</button></div>
+    <aside class="panel${decoMode ? ' deco' : ''}">${decoMode ? decoPanel() : `
+      <div class="p-head"><h1>✨ 나의 방</h1><div class="hb"><button class="ibtn" id="dec" aria-label="방 꾸미기">🎨</button><button class="ibtn" id="opt" aria-label="설정">⚙</button></div></div>
       <div class="gauge" aria-label="반짝 지수 ${pct}%"><i style="width:${pct}%"></i><span>반짝 지수 ${pct}% · ★ ${total}/${max}</span></div>
       <p class="p-hint">${bossOpen ? (save.boss ? '🏅 먼지 대왕을 물리쳤어요! 별 3개에 도전해 봐요.' : '👑 먼지 대왕이 나타났어요! 결전에 나서요!') : '방에서 이름표를 누르거나 아래에서 미션을 골라요.'}</p>
       <div class="mlist">
@@ -282,17 +293,30 @@ function showHub() {
         <button class="mbtn boss${bossOpen ? '' : ' locked'}" data-m="boss"><span class="me">${bossOpen ? '👑' : '🔒'}</span><span class="mt">${bossOpen ? '먼지 대왕과 결전!' : '먼지 대왕 (미션 6개를 모두 끝내면 열려요)'}</span><span class="ms">${save.boss ? '🏅' : ''}</span></button>
       </div>
       <div class="rewards" aria-label="꾸미기 보상">${REWARDS.map(r => `<span class="rw${total >= r.n ? ' on' : ''}" title="${esc(r.name)}">${total >= r.n ? r.e : '🎁'}<small>★${r.n}</small></span>`).join('')}</div>
-      <p class="p-next">${next ? `별을 ${next.n - total}개 더 모으면 「${esc(next.name)}」이(가) 생겨요!` : '꾸미기 보상을 모두 모았어요! 🎉'}</p>
+      <p class="p-next">${next ? `별을 ${next.n - total}개 더 모으면 「${esc(next.name)}」이(가) 생겨요!` : '꾸미기 보상을 모두 모았어요! 🎉'}</p>`}
     </aside>`);
-  $('#opt').onclick = () => { SFX.tap(); openMenu('hub'); };
+  if (decoMode) {
+    $('.panel').addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b) { if (e.target.closest('#ddone')) { SFX.tap(); showHub(); } return; }
+      if (b.classList.contains('lock')) { SFX.bad(); const h = $('.p-hint'); h.textContent = '🔒 아직 잠겨 있어요! (' + b.dataset.lock + ')'; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); return; }
+      const dc = decoNow(), k = b.dataset.k; SFX.pick();
+      if (k === 'prop') { const n = +b.dataset.id, i = dc.off.indexOf(n); if (i >= 0) dc.off.splice(i, 1); else dc.off.push(n); }
+      else save.deco[k] = b.dataset.id;
+      store(); showHub(true);
+    });
+  } else {
+    $('#dec').onclick = () => { SFX.tap(); showHub(true); };
+    $('#opt').onclick = () => { SFX.tap(); openMenu('hub'); };
+  }
   const open = id => {
     if (id === 'boss') { if (bossOpen) showBossIntro(); else { const h = $('.p-hint'); h.textContent = '🔒 미션 6개를 모두 끝내면 먼지 대왕과 겨룰 수 있어요!'; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); } return; }
     showIntro(MISSIONS.find(m => m.id === id));
   };
   const go = e => { const t = e.target.closest('[data-m]'); if (!t) return; SFX.tap(); open(t.dataset.m); };
   if (R3.ok()) R3.hub(open); else $('.room').addEventListener('click', go);
-  $('.mlist').addEventListener('click', go);
+  if (!decoMode) $('.mlist').addEventListener('click', go);
 }
+
 
 /* ---------- 미션 안내 ---------- */
 function showIntro(m) {
@@ -520,6 +544,7 @@ function finish(m, st) {
   store();
   const after = totalStars();
   const got = REWARDS.filter(r => r.n > before && r.n <= after);
+  const gotDeco = WALLS.concat(RUGS).filter(o => o.n > before && o.n <= after);
   const bossNew = !wasAll && allCleared();
   SFX.win();
   screen('result', `<div class="card-big res">
@@ -527,6 +552,7 @@ function finish(m, st) {
     <div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="animation-delay:${i * 0.22}s">★</span>`).join('')}</div>
     <p class="r-line">점수 <b>${st.score}</b>${isBest ? ' <em>최고 기록!</em>' : ` · 최고 ${save.best[m.id].score}`} · 실수 ${st.mistakes}번 · 가장 긴 연속 ${st.maxCombo}번</p>
     ${got.map(r => `<p class="r-gift">🎁 새 꾸미기 보상: ${r.e} ${esc(r.name)}!</p>`).join('')}
+    ${gotDeco.map(o => `<p class="r-gift">🎨 새 ${WALLS.includes(o) ? '벽지' : '깔개'}: ${o.e} ${esc(o.name)}! (나의 방 → 🎨)</p>`).join('')}
     ${bossNew ? '<p class="r-gift boss">👑 방이 깨끗해지자 먼지 대왕이 나타났어요!</p>' : ''}
     <h3>오늘 익힌 정리 비법</h3>
     <ul class="rules small">${m.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -589,11 +615,14 @@ function bossQ(st) {
   });
 }
 function bossEnd(st, win) {
+  const oldBoss = save.boss;
   if (win) { save.boss = Math.max(save.boss, st.hearts); store(); SFX.win(); } else SFX.lose();
+  const newDeco = win ? WALLS.concat(RUGS).filter(o => o.boss && o.boss > oldBoss && o.boss <= save.boss) : [];
   screen('result', `<div class="card-big res">
     <h2>${win ? '먼지 대왕을 물리쳤어요! 🏅' : '앗, 조금만 더!'}</h2>
     <div class="st-e">${win ? '🏆' : '<div class="king small"><i></i><i></i><u></u></div>'}</div>
     <p class="r-line">${win ? `남은 하트 ${'❤️'.repeat(st.hearts)} · 이제 여러분은 <b>정리왕</b>이에요!` : '「크하하! 정리 비법을 더 익히고 오너라!」 미션을 다시 하면서 비법을 살펴봐요.'}</p>
+    ${newDeco.map(o => `<p class="r-gift">🎨 새 ${WALLS.includes(o) ? '벽지' : '깔개'}: ${o.e} ${esc(o.name)}! (나의 방 → 🎨)</p>`).join('')}
     ${win ? '<p class="r-gift">먼지 대왕: 「으악, 이렇게 깨끗한 방에서는 살 수 없어…!」</p><p>오늘 배운 정리 비법을 우리 집, 우리 교실에서도 실천해 봐요.</p>' : ''}
     <div class="row"><button class="btn alt" id="again">↻ 다시 도전</button><button class="btn big" id="home">🏠 방으로</button></div>
   </div>`);
