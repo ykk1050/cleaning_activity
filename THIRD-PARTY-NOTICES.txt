@@ -1,7 +1,7 @@
 반짝반짝 정리 대작전 - 고지문 (THIRD-PARTY-NOTICES)
 ==================================================
 
-이 게임은 바깥에서 가져온 그림 파일, 소리 파일, 글꼴 파일을 포함하지 않습니다.
+이 게임은 바깥에서 가져온 그림 파일과 글꼴 파일을 포함하지 않습니다. 효과음 파일 7개(sounds/*.mp3)는 Kenney의 CC0 소리입니다(아래 2번).
 프로그램 라이브러리는 three.js 하나를 게임 안(js/three.min.js)에 넣어 씁니다(아래 4번).
 
 1. 그림
@@ -12,7 +12,11 @@
      이모지 그림의 권리는 각 기기 제조사·글꼴 제작사에 있습니다.
 
 2. 소리
-   - 효과음: Web Audio API로 실행 중에 코드로 합성함. 소리 파일 없음.
+   - 효과음(sounds/tap, pick, prep, ok, bad, hit .mp3): Kenney(www.kenney.nl)의 Interface Sounds와
+     Impact Sounds에서 골라 mp3로 바꿈. CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+   - 미션 성공 소리(sounds/win.mp3): Kenney의 Music Jingles에서 골라 mp3로 바꿈. CC0 1.0
+   - 효과음: Kenney (www.kenney.nl), CC0 1.0
+   - 배경 음악과 실패 소리: Web Audio API로 실행 중에 코드로 합성함. 소리 파일 없음.
 
 3. 글꼴
    - 기기의 기본 글꼴 사용. 글꼴 파일이나 웹 글꼴(CDN)을 포함하지 않음.

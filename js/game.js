@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.005';
+const VERSION = 'v1.006';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -14,7 +14,7 @@ const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /* ---------- 저장 (막혀 있어도 게임은 계속) ---------- */
 function loadSave() {
-  const d = { best: {}, boss: 0, mute: false, intro: false, deco: {} };
+  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {} };
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(d, j); } catch (e) { /* 저장 불가 */ }
   return d;
 }
@@ -43,16 +43,78 @@ const SFX = {
       o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + t + 0.03);
     } catch (e) { /* 소리 없이 진행 */ }
   },
-  tap() { this.tone(440, 0.05, 'triangle', 0.1); },
-  pick() { this.tone(560, 0.06, 'triangle', 0.12); },
-  prep() { this.tone(720, 0.06, 'square', 0.07); this.tone(960, 0.09, 'square', 0.07, 0.06); },
-  ok(c = 1) { const b = 520 + Math.min(c, 10) * 36; this.tone(b, 0.1, 'triangle'); this.tone(b * 1.5, 0.18, 'triangle', 0.16, 0.08); },
-  bad() { this.tone(190, 0.2, 'sawtooth', 0.08); this.tone(150, 0.22, 'sawtooth', 0.08, 0.1); },
-  win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.26, 'triangle', 0.18, i * 0.13)); },
+  // 효과음 파일(sounds/*.mp3): 불러오기 전이거나 안 되면 위의 코드 소리로 대신해요
+  bufs: {},
+  VOL: { tap: 0.5, pick: 0.4, prep: 0.5, ok: 0.5, bad: 0.45, win: 0.7, hit: 0.5 },
+  load() {
+    if (this.loaded || !this.ctx) return; this.loaded = true;
+    Object.keys(this.VOL).forEach(n => {
+      try {
+        fetch('sounds/' + n + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => { const p = this.ctx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }))
+          .then(b => { this.bufs[n] = b; }).catch(() => {});
+      } catch (e) { /* 코드 소리로 대신 */ }
+    });
+  },
+  play(n, rate = 1) {
+    const b = this.bufs[n];
+    if (save.mute || !this.ctx || !b) return false;
+    try {
+      const c = this.ctx, src = c.createBufferSource(), g = c.createGain();
+      src.buffer = b; src.playbackRate.value = rate; g.gain.value = this.VOL[n];
+      src.connect(g); g.connect(c.destination); src.start();
+      return true;
+    } catch (e) { return false; }
+  },
+  tap() { this.play('tap') || this.tone(440, 0.05, 'triangle', 0.1); },
+  pick() { this.play('pick') || this.tone(560, 0.06, 'triangle', 0.12); },
+  prep() { this.play('prep') || (this.tone(720, 0.06, 'square', 0.07), this.tone(960, 0.09, 'square', 0.07, 0.06)); },
+  ok(c = 1) { if (this.play('ok', 1 + Math.min(c, 10) * 0.045)) return; const b = 520 + Math.min(c, 10) * 36; this.tone(b, 0.1, 'triangle'); this.tone(b * 1.5, 0.18, 'triangle', 0.16, 0.08); },
+  bad() { this.play('bad') || (this.tone(190, 0.2, 'sawtooth', 0.08), this.tone(150, 0.22, 'sawtooth', 0.08, 0.1)); },
+  win() { this.play('win') || [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.26, 'triangle', 0.18, i * 0.13)); },
   lose() { [392, 330, 262].forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.14, i * 0.16)); },
-  hit() { this.tone(130, 0.18, 'square', 0.1); this.tone(880, 0.1, 'triangle', 0.12, 0.05); }
+  hit() { this.play('hit') || (this.tone(130, 0.18, 'square', 0.1), this.tone(880, 0.1, 'triangle', 0.12, 0.05)); }
 };
-document.addEventListener('pointerdown', () => SFX.init(), true);
+
+/* ---------- 배경음악: 코드로 만든 잔잔한 반복 곡 (소리 파일 없음) ---------- */
+const BGM = {
+  timer: null, next: 0, step: 0, dest: null,
+  CH: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], BASS: [48, 45, 41, 43],
+  MEL: [[76, 0, 79, 0, 76, 0, 74, 72], [69, 0, 72, 0, 76, 0, 0, 74], [72, 0, 76, 0, 77, 0, 76, 72], [74, 0, 71, 0, 74, 0, 67, 0]],
+  hz: m => 440 * Math.pow(2, (m - 69) / 12),
+  note(m, t, dur, type, v) {
+    const c = SFX.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = this.hz(m);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.dest); o.start(t); o.stop(t + dur + 0.05);
+  },
+  wanted() { return !!SFX.ctx && !save.mute && save.music !== false && !document.hidden; },
+  start() {
+    if (this.timer || !this.wanted()) return;
+    try {
+      if (!this.dest) { this.dest = SFX.ctx.createGain(); this.dest.gain.value = 0.9; this.dest.connect(SFX.ctx.destination); }
+      this.next = SFX.ctx.currentTime + 0.3; this.step = 0;
+      this.timer = setInterval(() => this.tick(), 300); this.tick();
+    } catch (e) { this.timer = null; }
+  },
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } },
+  tick() {
+    if (!this.wanted()) { this.stop(); return; }
+    const c = SFX.ctx, eighth = 60 / 92 / 2;
+    while (this.next < c.currentTime + 1.2) {
+      const i = this.step++ % 32, bar = i >> 3, k = i & 7, t = this.next, ch = this.CH[bar];
+      if (k === 0 || k === 4) this.note(this.BASS[bar], t, eighth * 3.6, 'triangle', 0.05);
+      this.note(ch[[0, 1, 2, 1, 0, 1, 2, 1][k]] + 12, t, eighth * 1.8, 'sine', 0.02);
+      const m = this.MEL[bar][k]; if (m) this.note(m, t, eighth * 2.6, 'triangle', 0.032);
+      this.next += eighth;
+    }
+  }
+};
+// 탭을 가리면 소리를 멈추고, 돌아오면 이어서 틀어요
+document.addEventListener('visibilitychange', () => {
+  if (!SFX.ctx) return;
+  if (document.hidden) { BGM.stop(); SFX.ctx.suspend().catch(() => {}); } else { SFX.ctx.resume().catch(() => {}); BGM.start(); }
+});
+document.addEventListener('pointerdown', () => { SFX.init(); SFX.load(); BGM.start(); }, true);
 
 /* ---------- 화면 맞춤: 가로 1280×720, 세로 720×1100 기준 ---------- */
 function fit() {
@@ -84,12 +146,14 @@ function openMenu(ctx) {
   const o = document.createElement('div');
   o.className = 'overlay'; o.id = 'ov';
   const snd = () => (save.mute ? '🔇 소리 꺼짐' : '🔊 소리 켜짐');
+  const mus = () => (save.music === false ? '🎵 배경음악 꺼짐' : '🎵 배경음악 켜짐');
   o.innerHTML = `<div class="modal">
     <h2>${ctx === 'play' ? '⏸ 잠깐 멈춤' : '⚙ 설정'}</h2>
     ${ctx === 'play' ? `<button class="btn" data-a="close">▶ 계속하기</button>
       <button class="btn alt" data-a="retry">↻ 처음부터 다시</button>
       <button class="btn alt" data-a="hub">🏠 방으로 나가기</button>` : ''}
     <button class="btn alt" data-a="snd">${snd()}</button>
+    <button class="btn alt" data-a="mus">${mus()}</button>
     ${ctx === 'hub' ? '<button class="btn alt" data-a="title">처음 화면으로</button>' : ''}
     ${ctx !== 'play' ? '<button class="btn warn" data-a="reset">🗑️ 기록 지우기</button><button class="btn" data-a="close">닫기</button>' : ''}
     ${footHtml()}
@@ -99,12 +163,13 @@ function openMenu(ctx) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a; SFX.tap();
     if (a === 'close') closeOverlay();
-    else if (a === 'snd') { save.mute = !save.mute; store(); b.textContent = snd(); SFX.tap(); }
+    else if (a === 'snd') { save.mute = !save.mute; store(); b.textContent = snd(); if (save.mute) BGM.stop(); else BGM.start(); SFX.tap(); }
+    else if (a === 'mus') { save.music = save.music === false; store(); b.textContent = mus(); if (save.music === false) BGM.stop(); else BGM.start(); SFX.tap(); }
     else if (a === 'retry') { if (cur) startMission(cur.m, true); }
     else if (a === 'hub') showHub();
     else if (a === 'title') showTitle();
     else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별과 꾸미기 보상이 사라져요.</small>', () => {
-      save = { best: {}, boss: 0, mute: save.mute, intro: false, deco: {} }; store(); showTitle();
+      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {} }; store(); showTitle();
     }, () => openMenu(ctx));
   });
 }
