@@ -123,11 +123,12 @@
     const dusterL = tagAt('먼지떨이', '#e8974a', -2.9, 1.25, -3.4);
     const tDuster = { x: -2.7, z: -3.2, near: () => pd(-2.7, -3.3) < 1.2, on: () => step <= 2 && tool !== 'duster', text: '✋ 먼지떨이 들기', act: takeDuster };
     hit(new T.SphereGeometry(0.75, 8, 6), -2.9, 0.5, -3.4, tDuster);
+    const DN = 4; // 먼지 한 곳을 톡톡 털어야 하는 횟수
     const spots = [[S.desk, -1.5, 1.3, -4.3, [-1.5, -2.9]], [S.shelf, 4.8, 2.06, -4.65, [4.8, -3.3]], [S.bed, -4.5, 1.37, -4.94, [-2.65, -4.6]]].map(d => {
       const g = cloud(); g.position.set(d[1], d[2], d[3]); scene.add(g);
       const ring = mesh(new T.RingGeometry(0.5, 0.66, 28), new T.MeshBasicMaterial({ color: '#e8974a', transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }), d[1], d[2] + 0.5, d[3], scene);
       ring.visible = false; ring.renderOrder = 8;
-      const s = { g, ring, gone: false, x: d[1], y: d[2], z: d[3], stand: d[4], near: () => (rectDist(p, d[0]) < 1.0 && Math.abs(p.x - d[1]) < 1.6) || pd(d[1], d[3]) < 2.2, on: () => tool === 'duster' && !s.gone, text: '🪶 먼지 떨기', act: () => dust(s) };
+      const s = { g, ring, gone: false, x: d[1], y: d[2], z: d[3], stand: d[4], hits: 0, near: () => (rectDist(p, d[0]) < 1.0 && Math.abs(p.x - d[1]) < 1.6) || pd(d[1], d[3]) < 2.2, on: () => tool === 'duster' && !s.gone, get text() { return '🪶 톡톡 털기 ' + s.hits + '/' + DN; }, act: () => dust(s) };
       hit(new T.SphereGeometry(0.75, 8, 6), d[1], d[2] + 0.2, d[3], s);
       return s;
     });
@@ -136,14 +137,18 @@
       tool = 'duster'; W.arms = 2; SFX.pick(); dusterL.visible = false;
       me.body.add(dusterG); dusterG.position.set(0.5, 0.75, 0.3); dusterG.rotation.set(0.6, 0, 0); dusterG.scale.setScalar(0.85);
       spots.forEach(s => { s.ring.visible = !s.gone; });
-      setTip('', '먼지떨이를 들었어요! 먼지가 쌓인 곳 3군데를 찾아 털어요. (높은 곳부터!)');
+      setTip('', '먼지떨이를 들었어요! 먼지가 쌓인 곳 3군데를 찾아 톡톡 여러 번 두드려 털어요. (높은 곳부터!)');
     }
     function dust(s) {
       if (s.gone || tool !== 'duster' || busy) return;
       busy = true; W.frozen = true; W.face(s.x, s.z); SFX.prep();
-      V.tween(0.6, t => { dusterG.rotation.z = Math.sin(t * 22) * 0.5; s.g.scale.setScalar(1 - t * 0.9); }, () => {
-        dusterG.rotation.z = 0; s.gone = true; scene.remove(s.g); s.ring.visible = false; busy = false; W.frozen = false;
-        V.burst(new T.Vector3(s.x, s.y + 0.2, s.z), '#b9b2a8', 16, 0.4); addScore(st); SFX.ok(st.combo); hud(); spotsLeft--;
+      const k0 = s.hits / DN; s.hits++; const k1 = s.hits / DN;
+      V.tween(0.15, t => { dusterG.rotation.z = Math.sin(t * 20) * 0.6; s.g.scale.setScalar(1 - (k0 + (k1 - k0) * t) * 0.9); }, () => {
+        dusterG.rotation.z = 0; busy = false; W.frozen = false;
+        V.burst(new T.Vector3(s.x, s.y + 0.2, s.z), '#b9b2a8', s.hits < DN ? 6 : 16, 0.4);
+        if (s.hits < DN) { SFX.tap(); return setTip('ok', `톡톡! 먼지가 점점 줄어요 (${s.hits}/${DN})`); }
+        s.gone = true; scene.remove(s.g); s.ring.visible = false;
+        addScore(st); SFX.ok(st.combo); hud(); spotsLeft--;
         [-0.5, 0.5].forEach(dx => addPile(Math.max(-5.2, Math.min(5.2, p.x + dx)), Math.min(4.2, p.z + 0.5 + Math.abs(dx) * 0.6)));
         if (spotsLeft > 0) return setTip('ok', `⭕ 탈탈! 먼지가 바닥으로 떨어졌어요. 남은 곳 ${spotsLeft}군데`);
         tool = null; W.arms = 0; dusterG.position.set(-0.2, 0.75, -0.36); dusterG.rotation.set(0, 0, 0.5); dusterG.scale.setScalar(0.7);
@@ -151,13 +156,19 @@
       });
     }
 
-    /* 3. 바닥 쓸고 걸레로 닦기 */
-    const piles = [], stains = [];
-    function addPile(x, z) { const g = pile(); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; scene.add(g); piles.push({ g, x, z, gone: false }); }
+    /* 3. 바닥 쓸고 걸레로 닦기: 먼지 뭉치는 눌러서 쓸고, 얼룩은 화면을 문질러서 닦아요 */
+    const piles = [], stains = [], pileTargets = [], RUB = 5;
+    function addPile(x, z) {
+      const g = pile(); g.position.set(x, 0, z); g.rotation.y = Math.random() * 6; scene.add(g);
+      const q = { g, x, z, gone: false };
+      const t = { x, z, near: () => pd(x, z) < 1.3, on: () => tool === 'broom' && !q.gone, text: '🧹 쓸기', act: () => sweepOne(q) };
+      hit(new T.SphereGeometry(0.75, 8, 6), x, 0.2, z, t); pileTargets.push(t); piles.push(q);
+    }
     [[-3.0, 2.0], [2.8, -1.6], [0.6, -0.7], [-2.0, 4.0], [2.6, 2.0]].forEach(q => addPile(q[0], q[1]));
     [[-1.0, -2.3], [1.4, 3.7], [-3.6, 0.2], [3.9, 0.3]].forEach(q => {
-      const g = disc(scene, 0.5, mat('#7a5c3e', false, 0.55), q[0], 0.014, q[1]); g.scale.set(1.2, 0.8, 1); g.rotation.z = Math.random() * 3;
-      stains.push({ g, x: q[0], z: q[1], gone: false });
+      const mt = mat('#7a5c3e', false, 0.55); mt.transparent = true;
+      const g = disc(scene, 0.5, mt, q[0], 0.014, q[1]); g.scale.set(1.2, 0.8, 1); g.rotation.z = Math.random() * 3;
+      stains.push({ g, mt, x: q[0], z: q[1], gone: false, prog: 0 });
     });
     const broomG = broom(), mopG = mop();
     broomG.position.set(-5.75, 0, 1.3); broomG.rotation.z = -0.22; mopG.position.set(-5.75, 0, 2.0); mopG.rotation.z = -0.22; scene.add(broomG, mopG);
@@ -169,23 +180,48 @@
     function takeBroom() {
       if (tool || !need(3)) return;
       tool = 'broom'; W.arms = 2; SFX.pick(); broomL.visible = false; inHand(broomG); onBack(mopG, 0.22);
-      setTip('', '빗자루를 들었어요! 먼지 뭉치 위를 지나가며 쓱쓱 쓸어요.');
+      setTip('', '빗자루를 들었어요! 바닥의 먼지 뭉치를 눌러서 쓱 쓸어요. 멀면 걸어가요.');
     }
-    function sweep(list, color) {
-      list.forEach(q => {
-        if (q.gone || pd(q.x, q.z) > 0.85) return;
-        q.gone = true; scene.remove(q.g); addScore(st); SFX.ok(st.combo); hud(); V.burst(new T.Vector3(q.x, 0.2, q.z), color, 10, 0.6);
-      });
-      return list.every(q => q.gone);
+    function sweepOne(q) {
+      if (q.gone || tool !== 'broom') return;
+      q.gone = true; W.face(q.x, q.z); SFX.ok(st.combo); addScore(st); hud();
+      V.burst(new T.Vector3(q.x, 0.2, q.z), '#d8d2c8', 10, 0.6);
+      V.tween(0.3, t => { broomG.rotation.z = Math.sin(t * 16) * 0.4; q.g.scale.setScalar(Math.max(0.01, 1 - t)); }, () => { scene.remove(q.g); broomG.rotation.z = 0; });
+      const left = piles.filter(x => !x.gone).length;
+      if (left === 0) later(350, startMop); else setTip('ok', `⭕ 쓱! 남은 먼지 뭉치 ${left}군데`);
     }
-    function floorWork() {
-      if (tool === 'broom' && sweep(piles, '#d8d2c8')) {
-        tool = 'mop'; onBack(broomG, -0.24); inHand(mopG); SFX.prep();
-        setTip('ok', '⭕ 다 쓸었어요! 이번에는 걸레로 얼룩 위를 지나가며 닦아요.');
-      } else if (tool === 'mop' && sweep(stains, '#bfe9ff')) {
-        tool = null; W.arms = 0; onBack(mopG, 0.22);
-        next('바닥이 반짝반짝! 마지막으로 할 일은 무엇일까요?');
+    function startMop() {
+      tool = 'mop'; onBack(broomG, -0.24); inHand(mopG); SFX.prep();
+      setTip('ok', '⭕ 다 쓸었어요! 걸레를 들었어요. 얼룩을 손가락(마우스)으로 쓱쓱 문질러 닦아요.');
+    }
+    let scrub = null;
+    function beginScrub(q) {
+      scrub = { q, last: null, acc: 0 }; W.frozen = true; W.goal = null; W.face(q.x, q.z);
+      scene.add(mopG); mopG.scale.setScalar(1); mopG.rotation.set(0.3, 0, 0); mopG.position.set(q.x, 0, q.z);
+    }
+    function endScrub() { if (!scrub) return; scrub = null; W.frozen = false; inHand(mopG); }
+    function rubMove(e) {
+      if (!scrub) return;
+      V.pick(e, []); const f = V.floorPoint(); if (!f) return;
+      const q = scrub.q;
+      mopG.position.set(f.x, 0, f.z); mopG.rotation.z = Math.sin(V.time * 24) * 0.3;
+      if (scrub.last && Math.hypot(f.x - q.x, f.z - q.z) < 1.0) {
+        const d = Math.min(0.6, Math.hypot(f.x - scrub.last.x, f.z - scrub.last.z));
+        q.prog += d; scrub.acc += d;
+        q.mt.opacity = Math.max(0, 1 - q.prog / RUB); q.g.scale.set(1.2 * (1 - q.prog / RUB * 0.3), 0.8 * (1 - q.prog / RUB * 0.3), 1);
+        if (scrub.acc > 0.5) { scrub.acc = 0; SFX.prep(); V.burst(new T.Vector3(f.x, 0.1, f.z), '#bfe9ff', 4, 0.3); }
+        if (q.prog >= RUB) cleanStain(q);
       }
+      scrub && (scrub.last = f);
+    }
+    function cleanStain(q) {
+      if (q.gone) return;
+      q.gone = true; scene.remove(q.g); addScore(st); SFX.ok(st.combo); hud(); V.burst(new T.Vector3(q.x, 0.2, q.z), '#bfe9ff', 14, 0.6);
+      endScrub();
+      const left = stains.filter(x => !x.gone).length;
+      if (left > 0) return setTip('ok', `⭕ 반짝! 남은 얼룩 ${left}군데`);
+      tool = null; W.arms = 0; onBack(mopG, 0.22);
+      next('바닥이 반짝반짝! 마지막으로 할 일은 무엇일까요?');
     }
 
     /* 4. 청소 도구 정리 */
@@ -207,15 +243,27 @@
     }
 
     const targets = [tWin, ...toys, tBox, tDuster, ...spots, tBroom, tCab];
-    const findNear = () => (busy || ended ? null : targets.find(t => t.on() && t.near()) || null);
+    const findNear = () => (busy || ended ? null : targets.concat(pileTargets).find(t => t.on() && t.near()) || null);
     const act = () => { const t = findNear(); if (t) t.act(); };
     const actBtn = $('#act'); actBtn.onclick = act; W.onAct = act;
     W.bindStick($('#stick'), $('#knob'));
     hud(); setTip('', '청소는 순서가 중요해요! 조이스틱이나 누르기로 움직여서, 가장 먼저 할 일부터 찾아 눌러요.');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
 
+    V.holder.addEventListener('pointermove', e => { if (scrub) rubMove(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => V.holder.addEventListener(ev, endScrub));
     V.holder.addEventListener('pointerdown', e => {
       if (busy || ended) return;
+      if (tool === 'mop') {
+        V.pick(e, []); const f = V.floorPoint();
+        const q = f && stains.filter(x => !x.gone && Math.hypot(f.x - x.x, f.z - x.z) < 1.0).sort((a, b) => Math.hypot(f.x - a.x, f.z - a.z) - Math.hypot(f.x - b.x, f.z - b.z))[0];
+        if (q) {
+          SFX.tap();
+          if (pd(q.x, q.z) < 2.3) { try { V.holder.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } beginScrub(q); rubMove(e); }
+          else { setTip('', '얼룩 가까이로 걸어가요. 도착하면 문질러요!'); W.goTo(q.x, q.z, () => pd(q.x, q.z) < 2.0); }
+          return;
+        }
+      }
       const t = V.pick(e, hits).find(u => u.on());
       if (t) { SFX.tap(); if (t.near()) return t.act(); W.goTo(t.x, t.z, t.near, t.act); return; }
       const q = V.floorPoint(); if (q) W.goTo(q.x, q.z);
@@ -226,26 +274,25 @@
       if (held) held.g.position.set(p.x, me.body.position.y * 1.2 + 2.45, p.z);
       toys.forEach(t => { if (!t.done && t !== held) t.mark.position.y = 1.1 + Math.sin(time * 4 + t.i) * 0.12; });
       spots.forEach(s => { if (s.ring.visible) { s.ring.quaternion.copy(V.camera.quaternion); s.ring.material.opacity = 0.5 + Math.sin(time * 6) * 0.4; } });
-      if (tool === 'broom' || tool === 'mop') {
-        (tool === 'broom' ? broomG : mopG).rotation.z = W.moving ? Math.sin(time * 12) * 0.25 : 0;
-        floorWork();
-      }
+      if ((tool === 'broom' || tool === 'mop') && !scrub) (tool === 'broom' ? broomG : mopG).rotation.z = W.moving ? Math.sin(time * 12) * 0.25 : 0;
       if (tool === 'broom') piles.forEach((q, i) => { if (!q.gone) q.g.position.y = Math.abs(Math.sin(time * 4 + i)) * 0.08; });
       if (breeze && Math.random() < dt * 5) V.burst(new T.Vector3(0.9 + Math.random() * 1.5, 1.6 + Math.random() * 1.0, -4.9), '#ffffff', 1, 0.2);
-      const t = findNear(), lb = ended ? '🎉 청소 끝!' : t ? t.text : tool === 'broom' ? '먼지 뭉치 위로 지나가요' : tool === 'mop' ? '얼룩 위로 지나가요' : held ? '장난감 상자로 가요' : '할 일을 찾아 다가가요';
+      const t = findNear(), lb = ended ? '🎉 청소 끝!' : t ? t.text : tool === 'broom' ? '먼지 뭉치를 눌러서 쓸어요' : tool === 'mop' ? '얼룩을 쓱쓱 문질러요' : tool === 'duster' ? '먼지를 톡톡 두드려요' : held ? '장난감 상자로 가요' : '할 일을 찾아 다가가요';
       if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
     };
 
     // 점검 봇용: 다음에 할 일을 하나씩 해요
     R3.debug = {
       kind: 'clean', get step() { return step; }, get busy() { return busy; },
+      stainScreen() { const q = stains.find(x => !x.gone); if (!q) return null; const r = V.holder.getBoundingClientRect(), c = V.px(new T.Vector3(q.x, 0, q.z)); return { x: r.left + c.x, y: r.top + c.y, near: pd(q.x, q.z), prog: q.prog }; },
+      get mopping() { return tool === 'mop'; },
       next() {
         const qa = document.querySelector('#quiz .qa'); if (qa) { const cq = (m.qz || m.quiz).find(q => document.querySelector('#quiz h3').textContent.includes(q.q)); const b = document.querySelector(`#quiz .qa[data-i="${cq.ok}"]`); if (!b.classList.contains('right')) b.click(); return 'quiz'; }
         if (busy || ended) return 'wait';
         if (step === 0) { openWindow(); return 'window'; }
         if (step === 1) { const t = toys.find(x => !x.done); if (!held) pickToy(t); else putToy(); return 'toy'; }
         if (step === 2) { if (tool !== 'duster') takeDuster(); else { const s = spots.find(x => !x.gone); p.set(s.stand[0], 0, s.stand[1]); dust(s); } return 'dust'; }
-        if (step === 3) { if (!tool) takeBroom(); else { const q = (tool === 'broom' ? piles : stains).find(x => !x.gone); if (q) p.set(q.x, 0, q.z); } return 'floor'; }
+        if (step === 3) { if (!tool) takeBroom(); else if (tool === 'broom') { const q = piles.find(x => !x.gone); if (q) sweepOne(q); } else { const q = stains.find(x => !x.gone); if (q) cleanStain(q); } return 'floor'; }
         if (step === 4) { stow(); return 'stow'; }
         return 'done';
       }
