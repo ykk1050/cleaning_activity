@@ -360,7 +360,7 @@ const R3 = (() => {
       return zones.some(q => Math.abs(x - q.P.x) < q.P.w / 2 + 0.32 && Math.abs(z - q.P.z) < q.P.d / 2 + 0.32);
     }
     const spots = shuffle((S.spawn || SPAWN).filter(p => !blocked(p[0], p[1]) && !zones.some(q => Math.abs(p[0] - q.P.x) < q.P.w / 2 + 0.9 && Math.abs(p[1] - q.P.z) < q.P.d / 2 + 0.9)));
-    const items = shuffle(r.items).map((o, i) => {
+    const items = shuffle(drawItems(r)).map((o, i) => {
       const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
       const mark = label('!', '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);

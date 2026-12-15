@@ -419,7 +419,17 @@
       '벗어 둔 양말': { make: socks, slot: [-0.18, 0.72, 0.1] },
       '땀에 젖은 체육복': { make: () => lay('tee', '#6dbb72', { drops: 1 }), slot: [0.1, 0.8, -0.1] },
       '튼튼한 빈 상자': { make: emptyBox, slot: [-0.4, 0.82, 0] },
-      '다 쓴 휴지 심': { make: tissueCore, slot: [0.45, 0.82, 0] }
+      '다 쓴 휴지 심': { make: tissueCore, slot: [0.45, 0.82, 0] },
+      '비 맞은 장우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
+      '레고 블록 한 줌': { make: puzzle, slot: [0.6, 0.74, 0.08] },
+      '굴러다니는 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
+      '날마다 쓰는 지우개 통': { make: pencilCase, slot: [-0.55, 1.32, 0.15] },
+      '책상 위 작은 시계': { make: clock, slot: [0.65, 1.32, -0.15] },
+      '구겨진 담요': { make: () => blanket(false), after: () => blanket(true), verb: '좌우로 탈탈 흔들어 반듯하게 펴요!', slot: [0, 0.82, 0.55], grow: [3.1, 1, 3.3] },
+      '벗어 둔 장갑': { make: gloves, slot: [-0.18, 0.72, 0.1] },
+      '땀에 젖은 티셔츠': { make: () => lay('tee', '#9fdcff', { drops: 1 }), slot: [0.1, 0.8, -0.1] },
+      '과자 빈 상자': { make: emptyBox, slot: [-0.4, 0.82, 0] },
+      '키친타월 심': { make: tissueCore, slot: [0.45, 0.82, 0] }
     }
   }];
 
@@ -447,7 +457,14 @@
       '청바지': cl('jeans', '#4a6fb5'),
       '잘 늘어나는 니트 조끼': cl('vest', '#8f6be8'),
       '양말': { make: socks },
-      '속옷': cl('tank', '#ffffff', { h: 0.6 })
+      '속옷': cl('tank', '#ffffff', { h: 0.6 }),
+      '두꺼운 털 점퍼': cl('padding', '#4a6fb5'),
+      '봄가을 점퍼': cl('jacket', '#ffd24a'),
+      '구김 잘 가는 블라우스': cl('shirt', '#ffe3ea'),
+      '초록 면 티셔츠': cl('tee', '#6dbb72'),
+      '면 반바지': cl('jeans', '#9fdcff', { h: 0.5 }),
+      '짝 맞는 새 양말': { make: socks },
+      '속옷 한 벌': cl('tank', '#ffe3ea', { h: 0.6 })
     }
   }, {
     room: closetRoom, tip: '옷을 오래 입으려면 잘 돌봐야 해요. 옷과 물건을 알맞은 곳으로 보내요!', cheer: '옷장이 깔끔해졌어!',
@@ -465,7 +482,10 @@
       '제습제': { make: dehumid, slot: [-0.85, 0.1, 0.15] },
       '방충제': { make: () => moth(false), stored: () => moth(true), slot: [0.95, 2.1, 0.08] },
       '작아진 깨끗한 티셔츠': Object.assign(cl('tee', '#ffd24a', { w: 0.46, h: 0.52 }), {}),
-      '아빠의 큰 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 })
+      '아빠의 큰 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 }),
+      '국물 튄 셔츠': cl('shirt', '#ffffff', { stains: 1 }),
+      '찢어진 점퍼': cl('jacket', '#e8974a', { hole: 1 }),
+      '작아진 청바지': cl('jeans', '#4a6fb5', { w: 0.46, h: 0.52 })
     }
   }];
 
@@ -489,7 +509,9 @@
       '수학 공책': { make: () => notebook('#8fd6ff'), up: () => bookUp('#8fd6ff', 0.08) },
       '일기장': { make: () => notebook('#f27ba6', { band: 1 }), up: () => bookUp('#f27ba6', 0.08) },
       '가정 통신문': { make: () => sheet('#e8974a') }, '수학 학습지': { make: () => sheet('#6c8cf5') },
-      '무거운 백과사전': { make: ency }, '가끔 쓰는 물감 세트': { make: paint }
+      '무거운 백과사전': { make: ency }, '가끔 쓰는 물감 세트': { make: paint },
+      '요리책': bk('#e8974a'), '영어 공책': { make: () => notebook('#6dbb72'), up: () => bookUp('#6dbb72', 0.08) },
+      '알림 프린트': { make: () => sheet('#6dbb72') }, '무거운 사전': { make: ency }
     }
   }, {
     room: studyRoom, tip: '쓰임이 같은 물건끼리 이름표 상자에 모아요. 날마다 쓰는 물건은 어디에 둘까요?', cheer: '책상이 말끔해졌어!',
@@ -504,15 +526,17 @@
       '크레파스': { make: crayons, grow: 0.8 }, '그림 붓': st(brush, 0.9),
       '가위': st(scissors, 0.75), '자': st(ruler, 0.9), '집게(클립)': { make: clip },
       '날마다 쓰는 알림장': { make: () => notebook('#ffd24a', { band: 1 }) },
-      '날마다 메는 책가방': { make: backpack, slot: [0.75, 1.28, 0.05] }
+      '날마다 메는 책가방': { make: backpack, slot: [0.75, 1.28, 0.05] },
+      '사인펜': st(pen, 0.86), '색연필': { make: crayons, grow: 0.8 }, '투명 자': st(ruler, 0.9),
+      '날마다 쓰는 필통': { make: pencilCase }
     }
   }];
 
   /* ----- 4. 디지털 대청소: 태블릿 속 세상 ----- */
-  const APP = { '1년째 안 쓴 게임 앱': '#7c8794', '수학 문제 앱': '#6c8cf5', '영어 낱말 앱': '#4a90d9', '그림 그리기 앱': '#f27ba6', '음악 듣기 앱': '#8f6be8', '날씨 앱': '#3bb8a5', '기상 알람 앱': '#e8974a' };
-  const PHOTO = { '흔들려서 흐린 사진': '#b8c0c4', '똑같은 사진 여러 장': '#ffe3ea', '다 본 긴 동영상': '#33333d', '가족 여행 사진': '#9fdcff' };
+  const APP = { '1년째 안 쓴 게임 앱': '#7c8794', '수학 문제 앱': '#6c8cf5', '영어 낱말 앱': '#4a90d9', '그림 그리기 앱': '#f27ba6', '음악 듣기 앱': '#8f6be8', '날씨 앱': '#3bb8a5', '기상 알람 앱': '#e8974a', '광고만 나오는 게임 앱': '#7c8794', '국어 사전 앱': '#4a90d9', '만화 보기 앱': '#8f6be8', '길 찾기 지도 앱': '#3bb8a5' };
+  const PHOTO = { '흔들려서 흐린 사진': '#b8c0c4', '똑같은 사진 여러 장': '#ffe3ea', '다 본 긴 동영상': '#33333d', '가족 여행 사진': '#9fdcff', '실수로 찍은 바닥 사진': '#b8c0c4', '운동회 단체 사진': '#ffe3a0' };
   const tabletLook = {};
-  MISSIONS.find(m => m.id === 'digital').rounds[0].items.forEach(o => { tabletLook[o.n] = { make: () => tile(o.e, APP[o.n] || PHOTO[o.n], !!PHOTO[o.n]), grow: 0.85 }; });
+  MISSIONS.find(m => m.id === 'digital').rounds[0].items.concat(MISSIONS.find(m => m.id === 'digital').rounds[0].extra).forEach(o => { tabletLook[o.n] = { make: () => tile(o.e, APP[o.n] || PHOTO[o.n], !!PHOTO[o.n]), grow: 0.85 }; });
   SC.digital = [{
     view: { clear: '#141b33', ground: '#3d4f8a' }, bunnies: false, cheer: '태블릿이 가벼워졌어!',
     tip: '여기는 태블릿 속! 저장 공간이 꽉 찼어요. 지울 것은 휴지통에, 비슷한 앱은 같은 폴더에 모아요.',
@@ -558,8 +582,10 @@
     look: {
       '영수증': { make: receipt }, '달걀 껍데기': { make: eggshell }, '닭 뼈': { make: bone }, '조개껍데기': { make: seashell }, '복숭아 씨': { make: peachPit },
       '바나나 껍질': { make: banana },
+      '카드 영수증': { make: receipt }, '메추리알 껍데기': { make: eggshell }, '돼지 뼈': { make: bone }, '굴 껍데기': { make: seashell }, '살구 씨': { make: peachPit },
       '남은 밥과 반찬': { make: () => riceBowl(true), after: () => riceBowl(false), verb: '꾹꾹 눌러 물기를 쏙 빼요!' },
       '다 쓴 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '다 쓴 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
+      '리모컨 속 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '고장 난 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
       '깨진 거울': { make: () => mirror(false), after: () => mirror(true), verb: '다치지 않게 신문지로 꼭꼭 싸요!' }
     }
   }, {
@@ -580,7 +606,13 @@
       '테이프 붙은 택배 상자': { make: () => parcel(false), after: () => parcel(true), verb: '테이프와 주소 딱지를 떼고 납작하게 접어요!' },
       '주스 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), verb: '뚜껑을 돌려 빼고 상표를 떼요!' },
       '플라스틱 물병': { make: () => bottle('pet', false), after: () => bottle('pet', true), verb: '상표를 쭉 떼어 내요!' },
-      '과자 봉지': { make: snackBag }, '비닐봉지': { make: plasticBag }
+      '과자 봉지': { make: snackBag }, '비닐봉지': { make: plasticBag },
+      '콜라 캔': { make: () => can(false), after: () => can(true), verb: '속을 비우고 꾹꾹 눌러 찌그러뜨려요!' },
+      '두유 팩': { make: () => carton(false), after: () => carton(true), verb: '헹군 뒤 펼쳐서 말려요!' },
+      '신발 택배 상자': { make: () => parcel(false), after: () => parcel(true), verb: '테이프와 주소 딱지를 떼고 납작하게 접어요!' },
+      '잼 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), verb: '뚜껑을 돌려 빼고 상표를 떼요!' },
+      '탄산 페트병': { make: () => bottle('pet', false), after: () => bottle('pet', true), verb: '상표를 쭉 떼어 내요!' },
+      '라면 봉지': { make: snackBag }, '빵 봉지': { make: plasticBag }
     }
   }];
 

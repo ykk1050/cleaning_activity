@@ -75,16 +75,16 @@
       });
     }
     function quiz(qi) {
-      const q = m.quiz[qi], el = $('#quiz'); let done = false;
+      const q = (m.qz || m.quiz)[qi], el = $('#quiz'); let done = false;
       el.classList.remove('hide');
       el.innerHTML = `<div class="qcard"><h3>🌬️ ${esc(q.q)}</h3></div><div class="qans">${q.a.map((a, i) => `<button class="btn alt qa" data-i="${i}">${esc(a)}</button>`).join('')}</div>`;
-      setTip('', `환기 퀴즈 ${qi + 1}/${m.quiz.length} · 알맞은 답을 골라요.`);
+      setTip('', `환기 퀴즈 ${qi + 1}/${(m.qz || m.quiz).length} · 알맞은 답을 골라요.`);
       el.onclick = e => {
         const b = e.target.closest('.qa'); if (!b || done || b.disabled) return;
         if (+b.dataset.i !== q.ok) { addMiss(st); SFX.bad(); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!'); hud(); return; }
         done = true; addScore(st); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); hud();
         later(1400, () => {
-          if (qi < m.quiz.length - 1) return quiz(qi + 1);
+          if (qi < (m.qz || m.quiz).length - 1) return quiz(qi + 1);
           el.classList.add('hide'); el.innerHTML = ''; busy = false; W.frozen = false;
           next('바람이 솔솔! 이제 무엇을 할 차례일까요?');
         });
@@ -240,7 +240,7 @@
     R3.debug = {
       kind: 'clean', get step() { return step; }, get busy() { return busy; },
       next() {
-        const qa = document.querySelector('#quiz .qa'); if (qa) { const qi = m.quiz.findIndex(q => document.querySelector('#quiz h3').textContent.includes(q.q)); const b = document.querySelector(`#quiz .qa[data-i="${m.quiz[qi].ok}"]`); if (!b.classList.contains('right')) b.click(); return 'quiz'; }
+        const qa = document.querySelector('#quiz .qa'); if (qa) { const cq = (m.qz || m.quiz).find(q => document.querySelector('#quiz h3').textContent.includes(q.q)); const b = document.querySelector(`#quiz .qa[data-i="${cq.ok}"]`); if (!b.classList.contains('right')) b.click(); return 'quiz'; }
         if (busy || ended) return 'wait';
         if (step === 0) { openWindow(); return 'window'; }
         if (step === 1) { const t = toys.find(x => !x.done); if (!held) pickToy(t); else putToy(); return 'toy'; }

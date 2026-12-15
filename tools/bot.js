@@ -50,7 +50,7 @@ window.tidyBot = async function () {
       await sleep(1700); check('clean scrub');
       for (let g = 0; g < 80 && q('.dust'); g++) { const d = q('.dust:not([data-gone])'); if (!d) break; ptr(d, 'pointerdown'); await sleep(30); }
       await sleep(1500);
-      for (const z of m.quiz) { check('clean quiz'); q(`.qa[data-i="${z.ok}"]`).click(); await sleep(1700); }
+      for (const z of (m.qz || m.quiz)) { check('clean quiz'); q(`.qa[data-i="${z.ok}"]`).click(); await sleep(1700); }
     }
     if (!q('.result')) { log.push('결과 화면이 안 나옴: ' + m.id); continue; }
     check('result ' + m.id);

@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.003';
+const VERSION = 'v1.004';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -305,6 +305,7 @@ function showIntro(m) {
   $('#go').onclick = () => { SFX.tap(); startMission(m); };
 }
 function startMission(m) {
+  if (m.quiz) m.qz = shuffle(m.quiz).slice(0, 3);
   if (m.id === 'boss') return startBoss();
   if (R3.ok()) { if (m.type === 'clean') R3.clean(m); else R3.sort(m); }
   else if (m.type === 'clean') startClean(m); else startSort(m);
@@ -372,7 +373,7 @@ function startSort(m) {
 }
 function sortRound(st) {
   const m = st.m, r = m.rounds[st.ri];
-  const items = shuffle(r.items.map(o => Object.assign({}, o, { ready: !o.prep, done: false })));
+  const items = shuffle(drawItems(r).map(o => Object.assign({}, o, { ready: !o.prep, done: false })));
   let left = items.length, sel = null;
   screen('sort', hudHtml(m.title, r.name) + `
     <div class="tray" id="tray">${items.map((it, i) => `<button class="card" data-i="${i}"><span class="ce">${icon(it.e)}</span><span class="cn">${esc(it.n)}</span>${it.prep ? `<span class="cp">👆 ${esc(it.prep.label)}</span>` : ''}</button>`).join('')}</div>
@@ -494,18 +495,18 @@ function cleanScrub(st) {
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => floor.addEventListener(ev, () => { down = false; }));
 }
 function cleanQuiz(st, qi) {
-  const m = st.m, q = m.quiz[qi];
+  const m = st.m, q = (m.qz || m.quiz)[qi];
   let answered = false;
   screen('clean', hudHtml(m.title, '3단계 · 환기 퀴즈') + `<div class="stage quiz">
     <div class="qcard"><span class="qe">🌬️</span><h3>${esc(q.q)}</h3></div>
     <div class="qans">${q.a.map((a, i) => `<button class="btn alt qa" data-i="${i}">${esc(a)}</button>`).join('')}</div></div>`);
-  setTip('', '알맞은 답을 골라요.'); updHud(st, `문제 ${qi + 1}/${m.quiz.length}`);
+  setTip('', '알맞은 답을 골라요.'); updHud(st, `문제 ${qi + 1}/${(m.qz || m.quiz).length}`);
   $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
   $('.qans').addEventListener('click', e => {
     const b = e.target.closest('.qa'); if (!b || answered || b.disabled) return;
     if (+b.dataset.i !== q.ok) { addMiss(st); SFX.bad(); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!'); updHud(st); return; }
     answered = true; addScore(st); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); updHud(st);
-    later(1500, () => { if (qi < m.quiz.length - 1) cleanQuiz(st, qi + 1); else finish(m, st); });
+    later(1500, () => { if (qi < (m.qz || m.quiz).length - 1) cleanQuiz(st, qi + 1); else finish(m, st); });
   });
 }
 
