@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.009';
+const VERSION = 'v1.011';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 

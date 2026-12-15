@@ -123,11 +123,11 @@
     const dusterL = tagAt('먼지떨이', '#e8974a', -2.9, 1.25, -3.4);
     const tDuster = { x: -2.7, z: -3.2, near: () => pd(-2.7, -3.3) < 1.2, on: () => step <= 2 && tool !== 'duster', text: '✋ 먼지떨이 들기', act: takeDuster };
     hit(new T.SphereGeometry(0.75, 8, 6), -2.9, 0.5, -3.4, tDuster);
-    const spots = [[S.desk, -1.5, 1.3, -4.3], [S.shelf, 4.8, 2.06, -4.65], [S.bed, -4.5, 1.37, -4.94]].map(d => {
+    const spots = [[S.desk, -1.5, 1.3, -4.3, [-1.5, -2.9]], [S.shelf, 4.8, 2.06, -4.65, [4.8, -3.3]], [S.bed, -4.5, 1.37, -4.94, [-2.65, -4.6]]].map(d => {
       const g = cloud(); g.position.set(d[1], d[2], d[3]); scene.add(g);
       const ring = mesh(new T.RingGeometry(0.5, 0.66, 28), new T.MeshBasicMaterial({ color: '#e8974a', transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }), d[1], d[2] + 0.5, d[3], scene);
       ring.visible = false; ring.renderOrder = 8;
-      const s = { g, ring, gone: false, x: d[1], y: d[2], z: d[3], near: () => rectDist(p, d[0]) < 1.0 && Math.abs(p.x - d[1]) < 1.6, on: () => tool === 'duster' && !s.gone, text: '🪶 먼지 떨기', act: () => dust(s) };
+      const s = { g, ring, gone: false, x: d[1], y: d[2], z: d[3], stand: d[4], near: () => (rectDist(p, d[0]) < 1.0 && Math.abs(p.x - d[1]) < 1.6) || pd(d[1], d[3]) < 2.2, on: () => tool === 'duster' && !s.gone, text: '🪶 먼지 떨기', act: () => dust(s) };
       hit(new T.SphereGeometry(0.75, 8, 6), d[1], d[2] + 0.2, d[3], s);
       return s;
     });
@@ -244,7 +244,7 @@
         if (busy || ended) return 'wait';
         if (step === 0) { openWindow(); return 'window'; }
         if (step === 1) { const t = toys.find(x => !x.done); if (!held) pickToy(t); else putToy(); return 'toy'; }
-        if (step === 2) { if (tool !== 'duster') takeDuster(); else { const s = spots.find(x => !x.gone); p.set(s.x, 0, 0); dust(s); } return 'dust'; }
+        if (step === 2) { if (tool !== 'duster') takeDuster(); else { const s = spots.find(x => !x.gone); p.set(s.stand[0], 0, s.stand[1]); dust(s); } return 'dust'; }
         if (step === 3) { if (!tool) takeBroom(); else { const q = (tool === 'broom' ? piles : stains).find(x => !x.gone); if (q) p.set(q.x, 0, q.z); } return 'floor'; }
         if (step === 4) { stow(); return 'stow'; }
         return 'done';

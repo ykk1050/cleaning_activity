@@ -198,14 +198,49 @@
   }
 
   /* ----- 방 ----- */
+  // 축구공: 깎은 정이십면체(검은 오각형 12개 + 흰 육각형 20개)를 그대로 만들어요
+  let soccerGeo = null;
+  function makeSoccerGeo(R) {
+    const t = (1 + Math.sqrt(5)) / 2;
+    const V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(a => new T.Vector3(...a).normalize());
+    const F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const P = (a, b) => V[a].clone().multiplyScalar(2 / 3).add(V[b].clone().multiplyScalar(1 / 3)).normalize().multiplyScalar(R);
+    const polys = [];
+    F.forEach(([a, b, c]) => polys.push({ hex: true, pts: [P(a, b), P(b, a), P(b, c), P(c, b), P(c, a), P(a, c)] }));
+    V.forEach((v, i) => {
+      const nb = new Set(); F.forEach(f => { if (f.includes(i)) f.forEach(j => { if (j !== i) nb.add(j); }); });
+      const u = new T.Vector3(0, 1, 0).cross(v).lengthSq() > 0.01 ? new T.Vector3(0, 1, 0).cross(v).normalize() : new T.Vector3(1, 0, 0).cross(v).normalize(), w = v.clone().cross(u);
+      const arr = [...nb].sort((x, y) => Math.atan2(V[x].dot(w), V[x].dot(u)) - Math.atan2(V[y].dot(w), V[y].dot(u)));
+      polys.push({ hex: false, pts: arr.map(j => P(i, j)) });
+    });
+    const pos = [], col = [], nor = [], white = new T.Color('#ffffff'), black = new T.Color('#2b2b34');
+    polys.forEach(pl => {
+      const c = new T.Vector3(); pl.pts.forEach(q => c.add(q)); c.normalize().multiplyScalar(R);
+      const k = pl.pts.length;
+      for (let i = 0; i < k; i++) {
+        let q1 = pl.pts[i], q2 = pl.pts[(i + 1) % k];
+        if (new T.Vector3().crossVectors(q1.clone().sub(c), q2.clone().sub(c)).dot(c) < 0) [q1, q2] = [q2, q1];
+        [c, q1, q2].forEach(q => { pos.push(q.x, q.y, q.z); const n = q.clone().normalize(); nor.push(n.x, n.y, n.z); const cc = pl.hex ? white : black; col.push(cc.r, cc.g, cc.b); });
+      }
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    return geo;
+  }
   function soccer(clean) {
-    const g = G(); ball(g, 0.33, '#ffffff', 0, 0.33, 0);
-    [[0, 1, 0], [1, .2, .3], [-.9, -.1, .5], [.1, -.2, 1], [-.3, .4, -.9], [.8, -.5, -.5]].forEach(d => {
-      const v = new T.Vector3(...d).normalize().multiplyScalar(0.3); ball(g, 0.09, '#33333d', v.x, 0.33 + v.y, v.z);
-    });
-    if (!clean) [[.5, .5, .7], [-.7, .6, .3], [.9, .1, -.2], [-.2, .9, .4], [-.4, -.1, .9]].forEach(d => {
-      const v = new T.Vector3(...d).normalize().multiplyScalar(0.31); ball(g, 0.11, '#8a5a2b', v.x, 0.33 + v.y, v.z).scale.set(1, .7, 1);
-    });
+    const g = G(), R = 0.34;
+    soccerGeo = soccerGeo || makeSoccerGeo(R);
+    const m = new T.Mesh(soccerGeo, new T.MeshLambertMaterial({ vertexColors: true }));
+    m.position.y = R - 0.01; m.rotation.set(0.35, 0.5, 0.1); g.add(m);
+    if (!clean) {
+      [[.5, .5, .7], [-.8, .5, .3], [.9, .1, -.2], [-.2, .95, .4], [-.4, -.1, .9]].forEach((d, i) => {
+        const v = new T.Vector3(...d).normalize().multiplyScalar(R - 0.005), b = ball(g, i % 2 ? 0.07 : 0.09, '#8a5a2b', v.x, R - 0.01 + v.y, v.z);
+        b.scale.set(1, 1, 0.3); b.lookAt(new T.Vector3(v.x * 3, R - 0.01 + v.y * 3, v.z * 3));
+      });
+      [[.3, -.6, .8], [-.7, -.3, .6]].forEach(d => { const v = new T.Vector3(...d).normalize().multiplyScalar(R + 0.005); ball(g, 0.03, '#6b4423', v.x, R - 0.01 + v.y, v.z).scale.set(1, 1, 0.4); });
+    }
     return g;
   }
   function bear() {
@@ -630,14 +665,14 @@
       '털목도리': { make: scarf }, '털장갑': { make: gloves },
       '얇은 여름 겉옷': cl('jacket', '#bfe9ff'),
       '하늘하늘 원피스': cl('dress', '#f27ba6'),
-      '반소매 셔츠': cl('shirt', '#9fdcff'),
+      '구김 잘 가는 셔츠': cl('shirt', '#9fdcff'),
       '면 티셔츠': cl('tee', '#ffd24a'),
       '청바지': cl('jeans', '#4a6fb5'),
       '잘 늘어나는 니트 조끼': cl('vest', '#8f6be8'),
       '양말': { make: socks },
       '속옷': cl('tank', '#ffffff', { h: 0.6 }),
       '두꺼운 털 점퍼': cl('padding', '#4a6fb5'),
-      '봄가을 점퍼': cl('jacket', '#ffd24a'),
+      '얇은 바람막이': cl('jacket', '#ffd24a'),
       '구김 잘 가는 블라우스': cl('shirt', '#ffe3ea'),
       '초록 면 티셔츠': cl('tee', '#6dbb72'),
       '면 반바지': cl('jeans', '#9fdcff', { h: 0.5 }),

@@ -19,6 +19,7 @@ window.tidyBot = async function () {
   for (const m of MISSIONS) {
     showHub(); check('hub');
     showIntro(m); check('intro ' + m.id); q('#go').click();
+    await until(() => q('.r3d') || q('.card') || q('.result'), 4000); await sleep(300);
     if (q('.r3d') && m.type === 'clean') {
       check('clean3d');
       for (let g = 0; g < 500 && !q('.result'); g++) { const s = R3.debug.next(); if (s === 'quiz') check('clean3d quiz'); await sleep(s === 'wait' || s === 'quiz' ? 300 : 120); }
