@@ -21,7 +21,7 @@ window.tidyBot = async function () {
     showIntro(m); check('intro ' + m.id); q('#go').click();
     if (q('.r3d') && m.type === 'clean') {
       check('clean3d');
-      for (let g = 0; g < 200 && !q('.result'); g++) { const s = R3.debug.next(); if (s === 'quiz') check('clean3d quiz'); await sleep(s === 'wait' || s === 'quiz' ? 300 : 120); }
+      for (let g = 0; g < 500 && !q('.result'); g++) { const s = R3.debug.next(); if (s === 'quiz') check('clean3d quiz'); await sleep(s === 'wait' || s === 'quiz' ? 300 : 120); }
       await until(() => q('.result'), 9000);
     } else if (q('.r3d')) {
       for (let ri = 0; ri < m.rounds.length; ri++) {

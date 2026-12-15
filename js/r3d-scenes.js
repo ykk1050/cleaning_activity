@@ -9,20 +9,195 @@
   // 길쭉한 물건(x 방향으로 누운 것)을 세워요
   function stand(model, L) { const g = G(); model.rotation.z = PI / 2; model.position.set(0.07, L / 2, 0); g.add(model); return g; }
 
-  /* ----- 방 ----- */
-  function umbrella(open) {
+  /* ===== 더 알아보기 쉬운 모형 (v1.007) ===== */
+  // 천 조각: 잘게 나눈 판을 구기고 처지게 만든 뒤 무늬 색을 칠해요
+  const clothMat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  function cloth(w, d, seg, hf, cf) {
+    const geo = new T.PlaneGeometry(w, d, seg, seg); geo.rotateX(-PI / 2);
+    const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), y = hf(x, z); p.setY(i, y);
+      c.set(cf(x, z, y)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
+    return new T.Mesh(geo, clothMat);
+  }
+  // 구겨진 천 (이불·담요·빨랫감): 가운데가 불룩하고 주름이 있어요
+  function rumpled(w, base, stripe, amp = 1) {
+    const g = G(), hw = w / 2;
+    const gs = (x, z, cx, cz, r) => Math.exp(-(((x - cx * w) ** 2) + ((z - cz * w) ** 2)) / (r * w * w));
+    const h = (x, z) => {
+      const e = Math.max(Math.abs(x), Math.abs(z)) / hw, fall = 1 - Math.pow(Math.min(1, e), 2.4) * 0.75;
+      const heap = 0.3 * gs(x, z, 0.08, -0.02, 0.07) + 0.17 * gs(x, z, -0.24, 0.2, 0.035) + 0.14 * gs(x, z, 0.28, 0.22, 0.03) + 0.12 * gs(x, z, -0.05, -0.3, 0.03);
+      const wave = 0.035 * Math.sin((x + z * 0.5) / w * 12 + 0.4) + 0.025 * Math.sin((x * -0.6 + z) / w * 15 + 1.7);
+      return 0.06 + (heap + wave) * w * fall * amp;
+    };
+    const m = cloth(w, w, 28, h, (x, z, y) => {
+      const s = Math.floor((x + hw * 1.2) / (w / 3.5)) % 2 === 0, tone = 0.82 + Math.min(0.36, y / w * 1.1);
+      const c = new T.Color(s ? stripe : base); c.multiplyScalar(tone); return c;
+    });
+    g.add(m);
+    if (w > 0.8) { const pl = ball(g, 0.2, '#ffffff', -0.34, 0.12, 0.34); pl.scale.set(1.15, 0.45, 0.8); pl.rotation.y = 0.5; }
+    return g;
+  }
+  function blanket(flat) {
+    if (!flat) return rumpled(0.95, '#ff9f43', '#fff1c9');
+    const g = G();
+    const m = cloth(0.8, 0.6, 16, (x, z) => 0.07 + 0.014 * Math.sin(x * 26) * Math.sin(z * 26), (x, z) => {
+      const edge = Math.abs(x) > 0.36 || Math.abs(z) > 0.26, s = Math.floor((x + 0.4) / 0.2) % 2 === 0;
+      return edge ? '#e67e22' : s ? '#ffa94d' : '#fff1c9';
+    });
+    g.add(m); box(g, 0.8, 0.05, 0.16, '#fff3d6', 0, 0.12, -0.2); box(g, 0.8, 0.012, 0.02, '#e67e22', 0, 0.148, -0.12);
+    return g;
+  }
+  function crumple(c) { return rumpled(0.5, c, c, 1.1); }
+
+  // 뾰족뾰족 깨진 달걀 껍데기
+  function eggHalf(c, inner, r) {
+    const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8 * 1.95; pts.push(new T.Vector2(Math.max(0.001, r * Math.sin(t)), -r * 1.18 * Math.cos(t))); }
+    const geo = new T.LatheGeometry(pts, 14), pos = geo.attributes.position, n = pts.length;
+    for (let s = 0; s <= 14; s++) { const k = s * n + (n - 1); pos.setY(k, pos.getY(k) + (s % 2 ? 0.045 : -0.02) * r * 4); }
+    geo.computeVertexNormals();
+    const m = new T.Mesh(geo, mat(c, true)); const g = G(); g.add(m); const e = new T.Mesh(geo, mat(inner, true)); e.scale.setScalar(0.94); g.add(e); return g;
+  }
+  function eggshell(small) {
+    const g = G(), r = small ? 0.15 : 0.24, c = small ? '#efe6d2' : '#fff1d9';
+    const a = eggHalf(c, '#ffe2a8', r); a.position.set(-0.16, r * 1.2, 0); a.rotation.z = 0.35; g.add(a);
+    const b = eggHalf(c, '#ffe2a8', r * 0.92); b.position.set(0.24, r * 0.75, 0.1); b.rotation.set(0.3, 0, -1.3); g.add(b);
+    ball(g, 0.035, c, 0.02, 0.025, -0.2).scale.set(1, 0.3, 0.8); ball(g, 0.03, c, 0.3, 0.02, -0.1).scale.set(1, 0.3, 0.8);
+    if (small) [[-.12, .26, .08], [-.08, .2, -.1], [-.15, .16, .1], [.19, .1, .2]].forEach(q => ball(g, 0.018, '#8a6a45', q[0], q[1], q[2]));
+    return g;
+  }
+  // 부채꼴 조개껍데기(가리비 모양): 가장자리가 물결 모양이고 결이 있어요
+  function seashell() {
+    const g = G(), fan = G(), R = 0.36, N = 9, A = 1.05;
+    for (let i = 0; i < N; i++) {
+      const a0 = -A + i / N * 2 * A, a1 = -A + (i + 1) / N * 2 * A, am = (a0 + a1) / 2, sh = new T.Shape();
+      sh.moveTo(0, 0); sh.lineTo(Math.sin(a0) * R * 0.97, Math.cos(a0) * R * 0.97);
+      sh.quadraticCurveTo(Math.sin(am) * R * 1.07, Math.cos(am) * R * 1.07, Math.sin(a1) * R * 0.97, Math.cos(a1) * R * 0.97); sh.lineTo(0, 0);
+      const m = new T.Mesh(new T.ExtrudeGeometry(sh, { depth: i % 2 ? 0.05 : 0.075, bevelEnabled: false }), mat(i % 2 ? '#f7c3ce' : '#ee9fb4'));
+      fan.add(m);
+    }
+    ball(fan, 0.075, '#e58ba4', 0, 0, 0.03).scale.set(1.5, 1, 0.8);
+    fan.rotation.x = -PI / 2 + 0.12; fan.position.set(0, 0.03, 0.2); g.add(fan);
+    return g;
+  }
+  function oyster() {
+    const g = G(); const a = ball(g, 0.3, '#b7b19c', 0, 0.1, 0); a.scale.set(1, 0.38, 0.78); a.rotation.y = 0.5;
+    [[-.15, .17, .06, .11], [.1, .18, -.07, .1], [.2, .13, .1, .08], [-.05, .2, -.12, .08]].forEach(p => { ball(g, p[3], '#a39d88', p[0], p[1], p[2]).scale.set(1.2, 0.45, 0.9); });
+    ball(g, 0.16, '#f0ece0', 0.05, 0.2, 0.02).scale.set(1.2, 0.2, 0.8);
+    return g;
+  }
+  // 복숭아·살구 씨: 울퉁불퉁한 타원
+  function peachPit(small) {
+    const g = G(), geo = new T.IcosahedronGeometry(small ? 0.18 : 0.25, 1);
+    const m = new T.Mesh(geo, new T.MeshLambertMaterial({ color: small ? '#b9824a' : '#9a6532', flatShading: true })); m.scale.set(0.75, 1, 0.6); m.position.y = small ? 0.15 : 0.2; m.rotation.z = 1.3; g.add(m);
+    const ridge = box(g, 0.025, 0.014, small ? 0.26 : 0.36, '#5f3b18', 0, small ? 0.2 : 0.27, 0); ridge.rotation.y = 1.5; return g;
+  }
+  // 바나나 껍질: 줄기에서 세 갈래로 벗겨진 껍질
+  function banana() {
+    const g = G(), cur = new T.CatmullRomCurve3([[-0.34, 0, 0.06], [-0.18, 0, -0.12], [0.05, 0, -0.17], [0.26, 0, -0.1], [0.38, 0, 0.06]].map(p => new T.Vector3(p[0], 0.09, p[2])));
+    const skin = new T.Mesh(new T.TubeGeometry(cur, 14, 0.085, 8), mat('#ffd93b')); skin.scale.y = 0.7; g.add(skin);
+    const strip = new T.Mesh(new T.TubeGeometry(cur, 14, 0.05, 6), mat('#fff3bd')); strip.scale.y = 0.55; strip.position.y = 0.055; g.add(strip);
+    const sh = new T.Shape(); sh.moveTo(0, 0);
+    ball(g, 0.055, '#7a5a1a', -0.36, 0.09, 0.08); cyl(g, 0.04, 0.05, 0.12, '#8a6a22', 0.4, 0.1, 0.09, 8).rotation.z = 1.2;
+    [[-.1, .17, -.14], [.12, .17, -.15], [.22, .16, -.1]].forEach(p => ball(g, 0.022, '#7a5a1a', p[0], p[1], p[2]).scale.y = 0.4);
+    return g;
+  }
+  // 비닐봉지: 묶은 투명 봉지 속에 물건이 비쳐요
+  function plasticBag(tint, inside) {
+    const g = G(), c = mat(tint || '#f4f7fb', true, 0.62);
+    const body = ball(g, 0.3, c, 0, 0.27, 0); body.scale.set(1, 0.95, 0.82);
+    const neck = cone(g, 0.13, 0.22, c, 0, 0.6, 0, 10); neck.scale.z = 0.7;
+    [-1, 1].forEach(s => { const h = arc(g, 0.1, 0.022, '#e9eef5', s * 0.07, 0.74, 0); h.rotation.z = s * 0.35; });
+    if (inside) inside(g);
+    else { ball(g, 0.12, '#e8974a', -0.08, 0.2, 0.05); ball(g, 0.1, '#6dbb72', 0.1, 0.17, -0.06); box(g, 0.14, 0.16, 0.1, '#4a90d9', 0.0, 0.3, 0.1); }
+    [[-.25, .35, .13], [.24, .28, .12], [-.1, .1, .25]].forEach(p => ball(g, 0.03, '#ffffff', p[0], p[1], p[2]).scale.set(1, 0.5, 0.4));
+    return g;
+  }
+  function breadBag() { return plasticBag('#fff8ea', g => { const b = ball(g, 0.2, '#d9a050', 0, 0.2, 0); b.scale.set(1.4, 0.8, 0.9); [-.12, 0, .12].forEach(x => box(g, 0.025, 0.02, 0.2, '#b97d2d', x, 0.33, 0)); }); }
+  // 과자·라면 봉지: 위아래가 톱니로 눌린 봉지, 앞면에 그림
+  function snackBag(color = '#ff9f43', label = '#ffd24a') {
+    const g = G(), c = color;
+    const body = ball(g, 0.3, c, 0, 0.13, 0); body.scale.set(0.95, 0.4, 1.25);
+    [-1, 1].forEach(s => { box(g, 0.52, 0.035, 0.09, '#cfd6dc', 0, 0.1, s * 0.37); for (let i = -4; i <= 4; i++) box(g, 0.02, 0.04, 0.09, '#b9c1c8', i * 0.055, 0.105, s * 0.37); });
+    const bd = ball(g, 0.13, label, 0, 0.2, 0.0); bd.scale.set(1.5, 0.2, 1.1);
+    ball(g, 0.055, '#ffffff', 0.0, 0.235, 0).scale.set(1.6, 0.35, 1.2);
+    ball(g, 0.04, '#e8574a', -0.12, 0.215, 0.12); ball(g, 0.04, '#6dbb72', 0.12, 0.215, -0.1);
+    return g;
+  }
+  // 우산: 접은 우산(위가 뾰족하고 가운데가 불룩), 펼친 우산(색 번갈아 칸)
+  function furled(wet) {
     const g = G(), q = G(); g.add(q);
-    cyl(q, 0.03, 0.03, 1.1, '#8a5a22', 0, 0.55, 0, 8);
-    arc(q, 0.09, 0.028, '#8a5a22', 0.09, 0.03, 0).rotation.z = PI;
-    if (open) { cone(q, 0.2, 0.75, '#4f7df0', 0, 0.7, 0, 8); torus(q, 0.07, 0.025, '#fff', 0, 0.5, 0).rotation.x = PI / 2; }
-    else { cone(q, 0.34, 0.55, '#4f7df0', 0, 0.75, 0, 8).rotation.z = 0.2; [[-.3, .3], [.32, .55], [.2, .12]].forEach(p => ball(q, 0.055, '#8fd6ff', p[0], p[1], 0.18)); q.rotation.z = 0.25; }
+    const pts = [[0.012, 1.18], [0.05, 1.05], [0.11, 0.88], [0.15, 0.7], [0.14, 0.55], [0.09, 0.42], [0.035, 0.34]].map(p => new T.Vector2(p[0], p[1]));
+    q.add(new T.Mesh(new T.LatheGeometry(pts, 8), new T.MeshLambertMaterial({ color: '#4f7df0', flatShading: true, side: T.DoubleSide })));
+    torus(q, 0.115, 0.022, '#fff', 0, 0.62, 0).rotation.x = PI / 2; box(q, 0.05, 0.05, 0.05, '#e8635a', 0.13, 0.62, 0);
+    cyl(q, 0.022, 0.022, 0.38, '#8a5a22', 0, 0.2, 0, 8); arc(q, 0.075, 0.026, '#8a5a22', 0.075, 0.03, 0).rotation.z = PI;
+    cyl(q, 0.03, 0.03, 0.05, '#cfd6dc', 0, 1.2, 0, 8);
+    if (wet) { [[-.12, .52, .08], [.1, .74, .1], [.13, .6, -.06], [-.05, .88, .09]].forEach(p => ball(q, 0.035, '#9fe0ff', p[0], p[1], p[2]).scale.y = 1.4); }
+    if (wet) { q.rotation.z = 0.22; const pud = disc(g, 0.34, mat('#8fd6ff', false, 0.65), 0.18, 0.012, 0.0); pud.scale.set(1.3, 1, 0.9); [[.5, .2], [.45, -.22]].forEach(p => ball(g, 0.04, '#9fe0ff', p[0], 0.03, p[1]).scale.y = 0.7); }
     return g;
   }
-  function foldedUmbrella() {
-    const g = G(); cyl(g, 0.03, 0.03, 1.25, '#8a5a22', 0, 0.62, 0, 8); cone(g, 0.13, 0.7, '#4f7df0', 0, 0.68, 0, 8).rotation.x = PI;
-    arc(g, 0.09, 0.028, '#8a5a22', 0.09, 1.24, 0);
+  function openUmbrella() {
+    const g = G(), q = G(); g.add(q);
+    cyl(q, 0.022, 0.022, 1.0, '#8a5a22', 0, 0.5, 0, 8); arc(q, 0.075, 0.026, '#8a5a22', 0.075, 0.03, 0).rotation.z = PI;
+    for (let i = 0; i < 8; i++) {
+      const w = new T.ConeGeometry(0.62, 0.32, 8, 1, true, i * PI / 4, PI / 4);
+      const m = new T.Mesh(w, new T.MeshLambertMaterial({ color: i % 2 ? '#ffffff' : '#4f7df0', side: T.DoubleSide, flatShading: true })); m.position.y = 0.98; q.add(m);
+    }
+    ball(q, 0.035, '#cfd6dc', 0, 1.15, 0);
+    q.rotation.z = 0.1; return g;
+  }
+  function umbrella(open) { return open ? openUmbrella() : furled(true); }
+  function foldedUmbrella() { return furled(false); }
+
+
+  // 레고 블록: 돌기가 있는 벽돌 몇 개
+  function lego() {
+    const g = G();
+    const brick = (c, cx, cz, ry, y, nx, nz) => {
+      const q = G(); q.position.set(cx, y, cz); q.rotation.y = ry; g.add(q);
+      box(q, nx * 0.16, 0.14, nz * 0.16, c, 0, 0.07, 0);
+      for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) cyl(q, 0.048, 0.048, 0.04, c, (i - (nx - 1) / 2) * 0.16, 0.16, (k - (nz - 1) / 2) * 0.16, 10);
+    };
+    brick('#e8635a', -0.12, 0.05, 0.3, 0, 2, 4); brick('#ffd24a', 0.22, -0.08, -0.5, 0, 2, 3); brick('#4a90d9', 0.02, -0.22, 0.9, 0, 2, 2); brick('#6dbb72', 0.18, 0.2, 0.1, 0, 2, 2); brick('#ffd24a', -0.12, 0.05, 0.3, 0.14, 2, 2);
     return g;
   }
+  // 색연필 한 묶음
+  function coloredPencils() {
+    const g = G();
+    ['#e8635a', '#ff9f43', '#ffd24a', '#6dbb72', '#4a90d9', '#8f6be8'].forEach((c, i) => { const q = pencil(c); q.scale.setScalar(0.88); q.rotation.y = (i - 2.5) * 0.17; q.position.set(-0.05, 0, (i - 2.5) * 0.11); g.add(q); });
+    return g;
+  }
+  // 투명 자: 반투명 파란 자
+  function rulerClear() { const g = G(); box(g, 0.9, 0.03, 0.2, mat('#aee0ff', false, 0.6), 0, 0.02, 0); for (let i = 0; i < 9; i++) box(g, 0.012, 0.01, i % 2 ? 0.06 : 0.1, '#2f6fa8', -0.4 + i * 0.1, 0.042, -0.05); return g; }
+  // 지우개: 파란 종이 띠를 두른 하얀 지우개
+  function eraser() {
+    const g = G(); box(g, 0.42, 0.16, 0.2, '#ffffff', 0, 0.08, 0); box(g, 0.2, 0.17, 0.21, '#4a90d9', 0.0, 0.085, 0); box(g, 0.05, 0.172, 0.212, '#ffd24a', 0.0, 0.086, 0);
+    box(g, 0.16, 0.04, 0.19, '#f27ba6', -0.2, 0.18, 0).rotation.z = 0.0; ball(g, 0.03, '#d8d8e2', 0.33, 0.02, 0.12).scale.y = 0.4; ball(g, 0.025, '#d8d8e2', 0.38, 0.02, 0.05).scale.y = 0.4;
+    return g;
+  }
+  // 잼 병: 유리병 안에 빨간 잼, 금색 뚜껑과 상표
+  function jar(clean) {
+    const g = G(), glass = mat('#e2f4ff', false, 0.5);
+    cyl(g, 0.19, 0.19, 0.32, glass, 0, 0.16, 0, 18); cyl(g, 0.165, 0.165, 0.22, '#c2273d', 0, 0.14, 0, 16); ball(g, 0.05, '#e8574a', -0.05, 0.27, 0.05).scale.y = 0.5;
+    if (!clean) { cyl(g, 0.2, 0.2, 0.07, '#e8b83a', 0, 0.355, 0, 18); torus(g, 0.2, 0.012, '#c8962a', 0, 0.33, 0).rotation.x = PI / 2; cyl(g, 0.196, 0.196, 0.15, '#fff3b0', 0, 0.16, 0, 18); ball(g, 0.06, '#c2273d', 0, 0.17, 0.2).scale.set(1, 1, 0.3); }
+    else { const l = cyl(g, 0.2, 0.2, 0.07, '#e8b83a', 0.45, 0.04, 0.1, 18); l.rotation.z = 0.06; }
+    return g;
+  }
+  // 남은 밥과 반찬: 밥그릇 + 작은 반찬 접시. 젖은 상태는 물이 흥건해요
+  function riceBowl(wet) {
+    const g = G(), pts = [[0.001, 0], [0.13, 0.0], [0.2, 0.04], [0.3, 0.15], [0.34, 0.25], [0.31, 0.25], [0.27, 0.15], [0.17, 0.07], [0.001, 0.06]].map(p => new T.Vector2(p[0], p[1]));
+    g.add(new T.Mesh(new T.LatheGeometry(pts, 18), new T.MeshLambertMaterial({ color: '#f7f9ff', side: T.DoubleSide })));
+    torus(g, 0.325, 0.018, '#4a90d9', 0, 0.245, 0).rotation.x = PI / 2;
+    const rice = ball(g, 0.29, '#fffdf2', 0, 0.2, 0); rice.scale.set(1, 0.5, 1);
+    for (let i = 0; i < 9; i++) { const a = i * 2.4; ball(g, 0.02, '#f1ead2', Math.cos(a) * 0.14 * (0.4 + i % 3 * 0.3), 0.33 - (i % 3) * 0.03, Math.sin(a) * 0.14 * (0.4 + i % 3 * 0.3)).scale.set(1.3, 0.7, 0.8); }
+    const pl = cyl(g, 0.17, 0.17, 0.03, '#ffffff', 0.5, 0.02, 0.12, 18); [[-.05, 0], [.05, .04], [.0, -.06]].forEach(q => ball(g, 0.065, '#d8433a', 0.5 + q[0], 0.07, 0.12 + q[1]).scale.set(1, 0.6, 1)); ball(g, 0.04, '#6dbb72', 0.56, 0.07, 0.2);
+    if (wet) { const w = disc(g, 0.62, mat('#8fd6ff', false, 0.6), 0.1, 0.012, 0.05); w.scale.set(1.2, 1, 0.9); [[-.4, .2], [.55, -.28], [-.3, -.4]].forEach(q => ball(g, 0.045, '#9fe0ff', q[0], 0.04, q[1]).scale.y = 0.6); ball(g, 0.03, '#9fe0ff', 0.14, 0.3, 0.3).scale.y = 1.4; }
+    return g;
+  }
+
+  /* ----- 방 ----- */
   function soccer(clean) {
     const g = G(); ball(g, 0.33, '#ffffff', 0, 0.33, 0);
     [[0, 1, 0], [1, .2, .3], [-.9, -.1, .5], [.1, -.2, 1], [-.3, .4, -.9], [.8, -.5, -.5]].forEach(d => {
@@ -63,12 +238,6 @@
     box(g, 0.03, 0.15, 0.02, '#333', 0, 0.4, 0.1); box(g, 0.12, 0.03, 0.02, '#333', 0.05, 0.34, 0.1);
     ball(g, 0.11, '#ffc93c', -0.2, 0.62, 0); ball(g, 0.11, '#ffc93c', 0.2, 0.62, 0);
     cyl(g, 0.03, 0.03, 0.12, '#888', -0.17, 0.06, 0, 8); cyl(g, 0.03, 0.03, 0.12, '#888', 0.17, 0.06, 0, 8);
-    return g;
-  }
-  function blanket(flat) {
-    const g = G();
-    if (flat) { box(g, 0.8, 0.14, 0.6, '#ff9f43', 0, 0.08, 0); box(g, 0.8, 0.05, 0.14, '#fff3b0', 0, 0.17, -0.16); box(g, 0.8, 0.05, 0.14, '#fff3b0', 0, 0.17, 0.16); }
-    else [[0, .16, 0, .42], [.35, .1, .15, .27], [-.33, .12, -.1, .3], [.05, .1, -.3, .25], [-.15, .1, .3, .27]].forEach((p, i) => ball(g, p[3], i % 2 ? '#ffb86b' : '#ff9f43', p[0], p[1], p[2]).scale.set(1.2, 0.55, 1));
     return g;
   }
   function socks(c = '#5b8def') {
@@ -134,7 +303,6 @@
     const q = garment(kind, c, o); q.position.y = -0.13; g.add(q); return g;
   }
   function folded(c) { const g = G(); box(g, 0.56, 0.13, 0.42, c, 0, 0.07, 0); box(g, 0.56, 0.015, 0.03, SHADE, 0, 0.14, 0.02); box(g, 0.2, 0.02, 0.07, '#ffffff', 0, 0.14, -0.15); return g; }
-  function crumple(c) { const g = G(); [[0, .14, 0, .26], [.2, .1, .08, .18], [-.2, .1, -.05, .19]].forEach(p => ball(g, p[3], c, p[0], p[1], p[2]).scale.y = 0.7); return g; }
   function scarf() { const g = G(); torus(g, 0.25, 0.1, '#e8635a', 0, 0.1, 0).rotation.x = PI / 2; box(g, 0.2, 0.1, 0.5, '#e8635a', 0.27, 0.06, 0.3); box(g, 0.2, 0.1, 0.09, '#fff3b0', 0.27, 0.06, 0.59); return g; }
   function gloves() {
     const g = G();
@@ -200,22 +368,7 @@
 
   /* ----- 분리배출 ----- */
   function receipt() { const g = G(); box(g, 0.28, 0.015, 0.7, '#ffffff', 0, 0.02, 0); [-0.22, -0.12, -0.02, 0.08, 0.18].forEach(z => box(g, 0.2, 0.008, 0.025, '#9aa3ad', 0, 0.03, z)); tube(g, 0.07, 0.07, 0.28, '#ffffff', 0, 0.08, 0.37, 12).rotation.z = PI / 2; return g; }
-  function eggshell() { const g = G(), m = mat('#fff3df', true); const a = dome(g, 0.22, m, -0.14, 0.22, 0); a.rotation.x = PI; a.rotation.z = 0.2; const b = dome(g, 0.2, m, 0.2, 0.2, 0.08); b.rotation.x = PI; b.rotation.z = -0.5; ball(g, 0.06, '#fff3df', 0.05, 0.03, -0.2).scale.y = 0.3; return g; }
   function bone() { const g = G(); cyl(g, 0.055, 0.055, 0.5, '#f7f0e0', 0, 0.1, 0, 8).rotation.z = PI / 2; [-1, 1].forEach(s => { ball(g, 0.09, '#f7f0e0', s * 0.27, 0.1, 0.06); ball(g, 0.09, '#f7f0e0', s * 0.27, 0.1, -0.06); }); return g; }
-  function seashell() { const g = G(); const d = dome(g, 0.3, '#ffd9c7', 0, 0, 0); d.scale.set(1, 0.45, 0.9); for (let i = -2; i <= 2; i++) { const r = box(g, 0.02, 0.02, 0.26, '#e8a58a', i * 0.09, 0.1 - Math.abs(i) * 0.02, 0.04); r.rotation.y = i * 0.22; r.rotation.x = 0.35; } ball(g, 0.06, '#e8a58a', 0, 0.03, -0.26); return g; }
-  function peachPit() { const g = G(); ball(g, 0.2, '#9a6532', 0, 0.14, 0).scale.set(0.85, 0.65, 1.15); [[-.06, .25, .05], [.07, .24, -.06], [0, .25, .12], [.02, .24, -.14]].forEach(p => ball(g, 0.03, '#5f3b18', ...p)); return g; }
-  function banana() {
-    const g = G();
-    for (let i = 0; i < 4; i++) { const s = G(); s.rotation.y = i * PI / 2 + 0.4; box(s, 0.16, 0.05, 0.42, '#ffd93b', 0, 0.07, 0.24).rotation.x = 0.22; box(s, 0.11, 0.02, 0.36, '#fff6c9', 0, 0.1, 0.24).rotation.x = 0.22; g.add(s); }
-    cyl(g, 0.06, 0.08, 0.16, '#b98c2a', 0, 0.16, 0, 8); return g;
-  }
-  function riceBowl(wet) {
-    const g = G(); cyl(g, 0.32, 0.18, 0.24, '#7fb3e6', 0, 0.12, 0, 18); ball(g, 0.27, '#ffffff', 0, 0.22, 0).scale.y = 0.45;
-    [['#e8635a', -.1, .08], ['#6dbb72', .12, -.04], ['#e8974a', .02, -.14]].forEach(p => ball(g, 0.06, p[0], p[1], 0.33, p[2]));
-    if (wet) { disc(g, 0.48, mat('#8fd6ff', false, 0.7), 0, 0.012, 0); [[-.4, .12], [.42, .2], [.3, -.34], [-.25, -.38]].forEach(p => ball(g, 0.06, '#6cc5ff', p[0], 0.06, p[1])); }
-    else torus(g, 0.36, 0.03, '#cfd6dc', 0, 0.24, 0).rotation.x = PI / 2;
-    return g;
-  }
   function battery() { const g = G(); cyl(g, 0.11, 0.11, 0.42, '#33333d', -0.04, 0.11, 0, 12).rotation.z = PI / 2; cyl(g, 0.112, 0.112, 0.16, '#e8974a', 0.2, 0.11, 0, 12).rotation.z = PI / 2; cyl(g, 0.045, 0.045, 0.06, '#cfd6dc', 0.31, 0.11, 0, 8).rotation.z = PI / 2; return g; }
   function lamp() { const g = G(); cyl(g, 0.075, 0.075, 0.95, '#fbfbff', 0, 0.08, 0, 10).rotation.z = PI / 2; [-1, 1].forEach(s => cyl(g, 0.08, 0.08, 0.07, '#9aa3ad', s * 0.5, 0.08, 0, 10).rotation.z = PI / 2); return g; }
   function mirror(wrapped) {
@@ -263,8 +416,6 @@
     if (!clean) { cyl(g, 0.08, 0.08, 0.07, glass ? '#e8635a' : '#3b7dd8', 0, 0.74, 0, 12); cyl(g, 0.175, 0.175, 0.2, glass ? '#fff3b0' : '#6fcf97', 0, 0.24, 0, 14); }
     return g;
   }
-  function snackBag() { const g = G(); ball(g, 0.3, '#ff9f43', 0, 0.12, 0).scale.set(0.95, 0.38, 1.25); box(g, 0.5, 0.03, 0.08, '#cfd6dc', 0, 0.1, -0.38); box(g, 0.5, 0.03, 0.08, '#cfd6dc', 0, 0.1, 0.38); ball(g, 0.11, '#ffd24a', 0, 0.2, 0).scale.y = 0.3; return g; }
-  function plasticBag() { const g = G(); ball(g, 0.3, mat('#f4f7fb', false, 0.85), 0, 0.2, 0).scale.set(1, 0.7, 0.9); [-1, 1].forEach(s => { arc(g, 0.09, 0.02, '#f4f7fb', s * 0.12, 0.4, 0); }); return g; }
 
   /* ================= 가구 ================= */
   function openBox(g, w, h, d, c, y = 0, x = 0, z = 0, t = 0.06) {
@@ -421,9 +572,9 @@
       '튼튼한 빈 상자': { make: emptyBox, slot: [-0.4, 0.82, 0] },
       '다 쓴 휴지 심': { make: tissueCore, slot: [0.45, 0.82, 0] },
       '비 맞은 장우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
-      '레고 블록 한 줌': { make: puzzle, slot: [0.6, 0.74, 0.08] },
+      '레고 블록 한 줌': { make: lego, slot: [0.6, 0.74, 0.08] },
       '굴러다니는 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
-      '날마다 쓰는 지우개 통': { make: pencilCase, slot: [-0.55, 1.32, 0.15] },
+      '날마다 쓰는 지우개': { make: eraser, slot: [-0.55, 1.32, 0.15] },
       '책상 위 작은 시계': { make: clock, slot: [0.65, 1.32, -0.15] },
       '구겨진 담요': { make: () => blanket(false), after: () => blanket(true), verb: '좌우로 탈탈 흔들어 반듯하게 펴요!', slot: [0, 0.82, 0.55], grow: [3.1, 1, 3.3] },
       '벗어 둔 장갑': { make: gloves, slot: [-0.18, 0.72, 0.1] },
@@ -527,7 +678,7 @@
       '가위': st(scissors, 0.75), '자': st(ruler, 0.9), '집게(클립)': { make: clip },
       '날마다 쓰는 알림장': { make: () => notebook('#ffd24a', { band: 1 }) },
       '날마다 메는 책가방': { make: backpack, slot: [0.75, 1.28, 0.05] },
-      '사인펜': st(pen, 0.86), '색연필': { make: crayons, grow: 0.8 }, '투명 자': st(ruler, 0.9),
+      '사인펜': st(pen, 0.86), '색연필': { make: coloredPencils, grow: 0.8 }, '투명 자': st(rulerClear, 0.9),
       '날마다 쓰는 필통': { make: pencilCase }
     }
   }];
@@ -582,7 +733,7 @@
     look: {
       '영수증': { make: receipt }, '달걀 껍데기': { make: eggshell }, '닭 뼈': { make: bone }, '조개껍데기': { make: seashell }, '복숭아 씨': { make: peachPit },
       '바나나 껍질': { make: banana },
-      '카드 영수증': { make: receipt }, '메추리알 껍데기': { make: eggshell }, '돼지 뼈': { make: bone }, '굴 껍데기': { make: seashell }, '살구 씨': { make: peachPit },
+      '카드 영수증': { make: receipt }, '메추리알 껍데기': { make: () => eggshell(true) }, '돼지 뼈': { make: bone }, '굴 껍데기': { make: oyster }, '살구 씨': { make: () => peachPit(true) },
       '남은 밥과 반찬': { make: () => riceBowl(true), after: () => riceBowl(false), verb: '꾹꾹 눌러 물기를 쏙 빼요!' },
       '다 쓴 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '다 쓴 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
       '리모컨 속 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '고장 난 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
@@ -610,9 +761,9 @@
       '콜라 캔': { make: () => can(false), after: () => can(true), verb: '속을 비우고 꾹꾹 눌러 찌그러뜨려요!' },
       '두유 팩': { make: () => carton(false), after: () => carton(true), verb: '헹군 뒤 펼쳐서 말려요!' },
       '신발 택배 상자': { make: () => parcel(false), after: () => parcel(true), verb: '테이프와 주소 딱지를 떼고 납작하게 접어요!' },
-      '잼 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), verb: '뚜껑을 돌려 빼고 상표를 떼요!' },
+      '잼 유리병': { make: () => jar(false), after: () => jar(true), verb: '뚜껑을 돌려 빼고 상표를 떼요!' },
       '탄산 페트병': { make: () => bottle('pet', false), after: () => bottle('pet', true), verb: '상표를 쭉 떼어 내요!' },
-      '라면 봉지': { make: snackBag }, '빵 봉지': { make: plasticBag }
+      '라면 봉지': { make: () => snackBag('#e8574a', '#ffd24a') }, '빵 봉지': { make: breadBag }
     }
   }];
 
