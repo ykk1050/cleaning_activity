@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>출처와 라이선스 · 반짝반짝 정리 대작전</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","맑은 고딕",system-ui,sans-serif;background:#fff3dc;color:#3b2f2f;line-height:1.6;word-break:keep-all;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:820px;margin:0 auto}
+h1{color:#3bb8a5;font-size:30px;margin:12px 0}
+h2{color:#6a48c4;font-size:21px;margin:0 0 6px}
+section{background:#fff;border-radius:20px;padding:16px 20px;margin:14px 0;box-shadow:0 5px 0 #ecd9b6}
+ul{margin:0;padding-left:20px}
+li{margin:4px 0}
+a{color:#6a48c4;font-weight:700}
+.back{display:inline-block;min-height:48px;padding:10px 22px;border-radius:24px;background:#3bb8a5;color:#fff;font-weight:800;font-size:18px;border:0;box-shadow:0 4px 0 #26907f;cursor:pointer;font-family:inherit}
+.small{color:#8a7458;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <button class="back" id="back">← 게임으로</button>
+  <h1>출처와 라이선스</h1>
+  <p>「반짝반짝 정리 대작전」에 쓰인 그림, 소리, 글꼴, 프로그램이 어디에서 왔는지 알려 드려요.</p>
+
+  <section>
+    <h2>🎨 그림</h2>
+    <ul>
+      <li><b>방, 가구, 먼지 대왕, 말풍선, 화면 꾸밈</b>: 코드(SVG·CSS)로 직접 만듦</li>
+      <li><b>입체 방의 캐릭터·가구·물건 모형</b>: 코드로 직접 만듦 (내려받은 3D 모델 없음)</li>
+      <li><b>거울, 우유갑, 부탄가스 캔, 물병 그림</b>: 코드(SVG)로 직접 만듦</li>
+      <li><b>물건 그림(👕 📚 🧸 등)</b>: 이모지예요. 그림 파일을 넣은 것이 아니라, 지금 쓰는 기기에 들어 있는 이모지 글꼴이 보여 주는 그림이에요. 그래서 기기마다 모양이 조금 달라요. 이모지 그림의 권리는 기기를 만든 회사(삼성, 애플, 구글 등)에 있어요.</li>
+      <li>다른 사람의 3D 모델, 사진, 다른 사람이 그린 그림은 쓰지 않았어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>🔊 소리·음악</h2>
+    <ul>
+      <li><b>효과음</b>: 코드(Web Audio)로 직접 만듦. 소리 파일은 쓰지 않았어요.</li>
+      <li>배경 음악과 음성은 없어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>🔤 글꼴</h2>
+    <ul><li>기기에 들어 있는 기본 글꼴을 써요. 글꼴 파일을 따로 넣지 않았어요.</li></ul>
+  </section>
+
+  <section>
+    <h2>🧩 프로그램 라이브러리</h2>
+    <ul>
+      <li><b>three.js 0.158.0</b> (입체 화면을 그리는 도구) · © 2010-2023 three.js authors · MIT 라이선스 · <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">원본</a></li>
+      <li>나머지는 HTML, CSS, 자바스크립트로 직접 만들었어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>🛠 도구 결과물 · AI로 만든 그림</h2>
+    <ul>
+      <li>그림 도구로 만든 결과물이나 AI가 만든 그림 파일은 없어요.</li>
+      <li>게임의 코드와 문장은 AI(Claude)의 도움을 받아 만들었어요.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>📖 배우는 내용</h2>
+    <ul>
+      <li>정리 규칙은 초등학교 실과 「나의 생활 자원 관리」 단원에서 배우는 내용을 참고해 문장을 새로 썼어요. 교과서의 그림과 글은 그대로 쓰지 않았어요.</li>
+      <li>분리배출 방법은 환경부 「재활용품 분리배출 가이드라인」을 참고했어요. <b>분리배출 방법은 사는 곳마다 조금씩 달라요.</b> 헷갈릴 때는 우리 동네 안내나 「내 손안의 분리배출」 앱에서 확인해요.</li>
+    </ul>
+  </section>
+
+  <p><a href="THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">고지문 전체 보기 (THIRD-PARTY-NOTICES.txt)</a></p>
+  <p class="small">Created by gamtudyssam using AI</p>
+</main>
+<script>
+document.getElementById('back').addEventListener('click', function () {
+  // 새 탭으로 열렸으면 탭을 닫고, 아니면 이전 화면(게임)으로 돌아가요.
+  if (window.opener || history.length <= 1) { window.close(); setTimeout(function () { location.href = 'index.html'; }, 150); }
+  else history.back();
+});
+</script>
+</body>
+</html>

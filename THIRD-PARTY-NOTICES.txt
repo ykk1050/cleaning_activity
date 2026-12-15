@@ -1,0 +1,55 @@
+반짝반짝 정리 대작전 - 고지문 (THIRD-PARTY-NOTICES)
+==================================================
+
+이 게임은 바깥에서 가져온 그림 파일, 소리 파일, 글꼴 파일을 포함하지 않습니다.
+프로그램 라이브러리는 three.js 하나를 CDN(jsDelivr)에서 불러옵니다(아래 4번).
+
+1. 그림
+   - 방, 가구, 먼지 대왕, 화면 꾸밈, 일부 물건 그림(거울, 우유갑, 부탄가스 캔, 물병):
+     코드(SVG, CSS)로 직접 만듦.
+   - 물건 아이콘: 유니코드 이모지 문자. 그림 파일을 포함하지 않으며, 실행하는 기기의
+     시스템 이모지 글꼴(예: Samsung, Apple, Google Noto Color Emoji)이 화면에 그립니다.
+     이모지 그림의 권리는 각 기기 제조사·글꼴 제작사에 있습니다.
+
+2. 소리
+   - 효과음: Web Audio API로 실행 중에 코드로 합성함. 소리 파일 없음.
+
+3. 글꼴
+   - 기기의 기본 글꼴 사용. 글꼴 파일이나 웹 글꼴(CDN)을 포함하지 않음.
+
+4. 프로그램 라이브러리
+   three.js 0.158.0 (https://github.com/mrdoob/three.js) - MIT License
+   입체 방의 캐릭터, 가구, 물건 모형은 이 라이브러리로 코드에서 직접 만듦.
+
+   The MIT License
+
+   Copyright © 2010-2023 three.js authors
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+   THE SOFTWARE.
+
+5. AI
+   - 코드와 문장은 AI(Claude)의 도움을 받아 작성함. AI가 생성한 그림·소리 파일 없음.
+
+6. 학습 내용 참고
+   - 초등학교 실과 「나의 생활 자원 관리」 단원의 학습 내용을 참고해 문장을 새로 씀.
+     교과서의 그림과 글은 포함하지 않음.
+   - 분리배출 기준: 환경부 「재활용품 분리배출 가이드라인」 참고.
+     분리배출 방법은 지역마다 다를 수 있음.
+
+그림, 소리, 글꼴, 라이브러리를 더하거나 빼면 이 파일과 credits.html을 함께 고칩니다.

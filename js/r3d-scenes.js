@@ -1,0 +1,589 @@
+'use strict';
+/* 입체 모형(물건·가구)과 미션별 장면. 모든 모형은 상자·공·원기둥 같은 기본 모양을 코드로 조립해 만들었습니다. */
+(() => {
+  if (!window.THREE) return;
+  const { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, face, label, emojiSprite, shell } = R3.kit;
+  const PI = Math.PI, SHADE = mat('#000000', false, 0.28), LIGHT = mat('#ffffff', false, 0.45);
+
+  /* ================= 물건 모형 ================= */
+  // 길쭉한 물건(x 방향으로 누운 것)을 세워요
+  function stand(model, L) { const g = G(); model.rotation.z = PI / 2; model.position.set(0.07, L / 2, 0); g.add(model); return g; }
+
+  /* ----- 방 ----- */
+  function umbrella(open) {
+    const g = G(), q = G(); g.add(q);
+    cyl(q, 0.03, 0.03, 1.1, '#8a5a22', 0, 0.55, 0, 8);
+    arc(q, 0.09, 0.028, '#8a5a22', 0.09, 0.03, 0).rotation.z = PI;
+    if (open) { cone(q, 0.2, 0.75, '#4f7df0', 0, 0.7, 0, 8); torus(q, 0.07, 0.025, '#fff', 0, 0.5, 0).rotation.x = PI / 2; }
+    else { cone(q, 0.34, 0.55, '#4f7df0', 0, 0.75, 0, 8).rotation.z = 0.2; [[-.3, .3], [.32, .55], [.2, .12]].forEach(p => ball(q, 0.055, '#8fd6ff', p[0], p[1], 0.18)); q.rotation.z = 0.25; }
+    return g;
+  }
+  function foldedUmbrella() {
+    const g = G(); cyl(g, 0.03, 0.03, 1.25, '#8a5a22', 0, 0.62, 0, 8); cone(g, 0.13, 0.7, '#4f7df0', 0, 0.68, 0, 8).rotation.x = PI;
+    arc(g, 0.09, 0.028, '#8a5a22', 0.09, 1.24, 0);
+    return g;
+  }
+  function soccer(clean) {
+    const g = G(); ball(g, 0.33, '#ffffff', 0, 0.33, 0);
+    [[0, 1, 0], [1, .2, .3], [-.9, -.1, .5], [.1, -.2, 1], [-.3, .4, -.9], [.8, -.5, -.5]].forEach(d => {
+      const v = new T.Vector3(...d).normalize().multiplyScalar(0.3); ball(g, 0.09, '#33333d', v.x, 0.33 + v.y, v.z);
+    });
+    if (!clean) [[.5, .5, .7], [-.7, .6, .3], [.9, .1, -.2], [-.2, .9, .4], [-.4, -.1, .9]].forEach(d => {
+      const v = new T.Vector3(...d).normalize().multiplyScalar(0.31); ball(g, 0.11, '#8a5a2b', v.x, 0.33 + v.y, v.z).scale.set(1, .7, 1);
+    });
+    return g;
+  }
+  function bear() {
+    const g = G(), c = '#c98a55';
+    ball(g, 0.27, c, 0, 0.3, 0); ball(g, 0.22, c, 0, 0.7, 0);
+    ball(g, 0.09, c, -0.16, 0.88, 0); ball(g, 0.09, c, 0.16, 0.88, 0);
+    ball(g, 0.09, '#f3d9b5', 0, 0.65, 0.18); ball(g, 0.035, '#333', 0, 0.68, 0.27);
+    ball(g, 0.035, '#222', -0.08, 0.76, 0.19); ball(g, 0.035, '#222', 0.08, 0.76, 0.19);
+    ball(g, 0.11, c, -0.27, 0.38, 0.08); ball(g, 0.11, c, 0.27, 0.38, 0.08);
+    ball(g, 0.13, c, -0.17, 0.11, 0.17); ball(g, 0.13, c, 0.17, 0.11, 0.17);
+    return g;
+  }
+  function puzzle() {
+    const g = G();
+    [['#6dbb72', -0.18, -0.12, 0], ['#f27ba6', 0.2, 0.05, 0.5], ['#ffd24a', -0.05, 0.24, -0.4]].forEach(p => {
+      const q = G(); q.position.set(p[1], 0.06, p[2]); q.rotation.y = p[3];
+      box(q, 0.3, 0.1, 0.3, p[0], 0, 0, 0); cyl(q, 0.07, 0.07, 0.1, p[0], 0.18, 0, 0); cyl(q, 0.07, 0.07, 0.1, p[0], 0, 0, 0.18); g.add(q);
+    });
+    return g;
+  }
+  function pencilCase() {
+    const g = G(); box(g, 0.75, 0.2, 0.34, '#f27ba6', 0, 0.11, 0); box(g, 0.77, 0.04, 0.36, '#ffffff', 0, 0.16, 0);
+    cyl(g, 0.04, 0.04, 0.6, '#ffd24a', 0.05, 0.26, 0, 8).rotation.z = PI / 2;
+    cone(g, 0.04, 0.12, '#3b2f2f', -0.31, 0.26, 0, 8).rotation.z = PI / 2;
+    return g;
+  }
+  function clock() {
+    const g = G(); cyl(g, 0.3, 0.3, 0.16, '#e8533f', 0, 0.34, 0, 24).rotation.x = PI / 2;
+    cyl(g, 0.23, 0.23, 0.18, '#ffffff', 0, 0.34, 0, 24).rotation.x = PI / 2;
+    box(g, 0.03, 0.15, 0.02, '#333', 0, 0.4, 0.1); box(g, 0.12, 0.03, 0.02, '#333', 0.05, 0.34, 0.1);
+    ball(g, 0.11, '#ffc93c', -0.2, 0.62, 0); ball(g, 0.11, '#ffc93c', 0.2, 0.62, 0);
+    cyl(g, 0.03, 0.03, 0.12, '#888', -0.17, 0.06, 0, 8); cyl(g, 0.03, 0.03, 0.12, '#888', 0.17, 0.06, 0, 8);
+    return g;
+  }
+  function blanket(flat) {
+    const g = G();
+    if (flat) { box(g, 0.8, 0.14, 0.6, '#ff9f43', 0, 0.08, 0); box(g, 0.8, 0.05, 0.14, '#fff3b0', 0, 0.17, -0.16); box(g, 0.8, 0.05, 0.14, '#fff3b0', 0, 0.17, 0.16); }
+    else [[0, .16, 0, .42], [.35, .1, .15, .27], [-.33, .12, -.1, .3], [.05, .1, -.3, .25], [-.15, .1, .3, .27]].forEach((p, i) => ball(g, p[3], i % 2 ? '#ffb86b' : '#ff9f43', p[0], p[1], p[2]).scale.set(1.2, 0.55, 1));
+    return g;
+  }
+  function socks(c = '#5b8def') {
+    const g = G();
+    [[-0.17, -0.3], [0.19, 0.5]].forEach(([x, a]) => {
+      const s = G(); s.position.set(x, 0.07, 0); s.rotation.y = a;
+      box(s, 0.19, 0.11, 0.45, c, 0, 0, 0); box(s, 0.2, 0.12, 0.09, '#fff', 0, 0, -0.17); ball(s, 0.1, c, 0, 0, 0.24).scale.set(1, .65, 1); g.add(s);
+    });
+    return g;
+  }
+  function rolledSocks(c = '#5b8def') { const g = G(); [-0.14, 0.14].forEach(x => { ball(g, 0.14, c, x, 0.13, 0).scale.set(1, 0.85, 1.25); torus(g, 0.1, 0.035, '#fff', x, 0.13, 0.1); }); return g; }
+  function emptyBox() {
+    const g = G(); box(g, 0.6, 0.45, 0.5, '#c99a62', 0, 0.23, 0); box(g, 0.52, 0.02, 0.42, '#8f6636', 0, 0.45, 0);
+    box(g, 0.6, 0.04, 0.24, '#d8ab73', 0, 0.5, -0.33).rotation.x = 0.7; box(g, 0.6, 0.04, 0.24, '#d8ab73', 0, 0.5, 0.33).rotation.x = -0.7;
+    return g;
+  }
+  function tissueCore() {
+    const g = G(); tube(g, 0.17, 0.17, 0.5, '#b98c5c', 0, 0.18, 0, 20).rotation.z = PI / 2;
+    torus(g, 0.17, 0.02, '#8f6636', 0.25, 0.18, 0).rotation.y = PI / 2; torus(g, 0.17, 0.02, '#8f6636', -0.25, 0.18, 0).rotation.y = PI / 2;
+    return g;
+  }
+
+  /* ----- 옷 ----- */
+  // 세워서(걸린 모습) 만든 옷. 맨 위가 y=0, 아래로 늘어져요.
+  function garment(kind, c, o = {}) {
+    const g = G(), w = o.w || 0.62, h = o.h || 0.72, t = 0.1, f = t / 2 + 0.006;
+    if (kind === 'jeans') {
+      box(g, w * 0.9, 0.18, t, c, 0, -0.09, 0); box(g, w * 0.9, 0.05, t + 0.012, '#c9a15a', 0, -0.03, 0);
+      [-1, 1].forEach(s => box(g, w * 0.4, h, t, c, s * w * 0.25, -0.18 - h / 2, 0));
+      if (o.hole) { ball(g, 0.1, '#ffd6b0', -w * 0.25, -0.18 - h * 0.5, f).scale.z = 0.25; [-.07, .07].forEach(d => box(g, 0.2, 0.015, 0.01, '#fff', -w * 0.25, -0.18 - h * 0.5 + d, f + 0.02)); }
+      return g;
+    }
+    if (kind === 'dress') {
+      box(g, w * 0.5, 0.3, t, c, 0, -0.17, 0); [-1, 1].forEach(s => box(g, 0.07, 0.14, t, c, s * w * 0.18, -0.04, 0));
+      cyl(g, w * 0.26, w * 0.66, h * 0.8, c, 0, -0.32 - h * 0.4, 0, 14).scale.z = 0.2;
+      box(g, w * 0.52, 0.05, t + 0.012, '#fff', 0, -0.33, 0);
+      return g;
+    }
+    const puffy = kind === 'padding', long = puffy || kind === 'jacket', none = kind === 'vest' || kind === 'tank';
+    if (puffy) for (let i = 0; i < 4; i++) box(g, w, h / 4 - 0.025, t * 1.9, c, 0, -(i + 0.5) * h / 4, 0);
+    else box(g, w, h, t, c, 0, -h / 2, 0);
+    if (!none) [-1, 1].forEach(s => {
+      const len = long ? 0.6 : 0.26, sw = puffy ? 0.22 : 0.18;
+      box(g, sw, len, t * (puffy ? 1.7 : 0.9), c, s * (w / 2 + sw * 0.3 + (long ? 0.06 : 0.07)), -len / 2 - 0.04, 0).rotation.z = s * (long ? 0.28 : 0.85);
+    });
+    if (kind === 'tank') { [-1, 1].forEach(s => box(g, 0.09, 0.14, t, c, s * w * 0.3, 0.05, 0)); }
+    else box(g, 0.24, 0.06, t + 0.014, o.neck || '#ffffff', 0, -0.03, 0);
+    if (long) { box(g, 0.03, h, 0.012, SHADE, 0, -h / 2, f + (puffy ? t * 0.45 : 0)); }
+    if (kind === 'shirt') {
+      [0.2, 0.36, 0.52].forEach((y, i) => { if (o.lost && i === 1) { box(g, 0.1, 0.02, 0.01, '#e8635a', 0, -y, f).rotation.z = 0.8; box(g, 0.1, 0.02, 0.01, '#e8635a', 0, -y, f + 0.004).rotation.z = -0.8; } else ball(g, 0.03, '#ffffff', 0, -y, f); });
+      [-1, 1].forEach(s => box(g, 0.13, 0.05, 0.012, '#ffffff', s * 0.09, -0.07, f).rotation.z = s * -0.5);
+    }
+    if (kind === 'vest') { [0.2, 0.34, 0.48, 0.62].forEach(y => box(g, w, 0.025, 0.01, LIGHT, 0, -y, f)); cone(g, 0.11, 0.18, '#fffaf0', 0, -0.1, f - 0.02, 3).rotation.z = PI; }
+    if (o.stripe) box(g, w, 0.08, 0.012, '#ffffff', 0, -0.26, f);
+    if (o.stains) [[-.12, -.3, .1], [.14, -.44, .08], [.02, -.56, .06]].forEach(p => ball(g, p[2], '#8a5a2b', p[0], p[1], f).scale.z = 0.2);
+    if (o.drops) [[-.18, -.2], [.16, -.34], [-.04, -.5], [.2, -.6]].forEach(p => ball(g, 0.045, '#6cc5ff', p[0], p[1], f + 0.02));
+    return g;
+  }
+  const hOf = (kind, o) => (kind === 'jeans' ? 0.18 : kind === 'dress' ? 0.32 + ((o && o.h) || 0.72) * 0.4 : 0) + ((o && o.h) || 0.72);
+  function lay(kind, c, o) { const g = G(), q = garment(kind, c, o); q.rotation.x = -PI / 2; q.position.set(0, 0.08, -hOf(kind, o) / 2); g.add(q); return g; }
+  function hung(kind, c, o) {
+    const g = G(); arc(g, 0.06, 0.016, '#777', 0, -0.06, 0); box(g, 0.5, 0.03, 0.03, '#777', 0, -0.13, 0);
+    const q = garment(kind, c, o); q.position.y = -0.13; g.add(q); return g;
+  }
+  function folded(c) { const g = G(); box(g, 0.56, 0.13, 0.42, c, 0, 0.07, 0); box(g, 0.56, 0.015, 0.03, SHADE, 0, 0.14, 0.02); box(g, 0.2, 0.02, 0.07, '#ffffff', 0, 0.14, -0.15); return g; }
+  function crumple(c) { const g = G(); [[0, .14, 0, .26], [.2, .1, .08, .18], [-.2, .1, -.05, .19]].forEach(p => ball(g, p[3], c, p[0], p[1], p[2]).scale.y = 0.7); return g; }
+  function scarf() { const g = G(); torus(g, 0.25, 0.1, '#e8635a', 0, 0.1, 0).rotation.x = PI / 2; box(g, 0.2, 0.1, 0.5, '#e8635a', 0.27, 0.06, 0.3); box(g, 0.2, 0.1, 0.09, '#fff3b0', 0.27, 0.06, 0.59); return g; }
+  function gloves() {
+    const g = G();
+    [[-0.2, -0.2], [0.2, 0.25]].forEach(([x, a]) => { const s = G(); s.position.set(x, 0.09, 0); s.rotation.y = a; ball(s, 0.17, '#6c8cf5', 0, 0, 0).scale.set(1, 0.5, 1.3); ball(s, 0.07, '#6c8cf5', 0.18, 0, 0.02).scale.y = 0.6; box(s, 0.26, 0.11, 0.14, '#ffffff', 0, 0, 0.26); g.add(s); });
+    return g;
+  }
+  function dehumid() { const g = G(); box(g, 0.5, 0.3, 0.4, '#ffffff', 0, 0.15, 0); box(g, 0.54, 0.08, 0.44, '#4a90d9', 0, 0.34, 0); ball(g, 0.08, '#4a90d9', 0, 0.16, 0.2).scale.z = 0.3; return g; }
+  function moth(up) {
+    const g = G(), q = G(); g.add(q);
+    box(q, 0.32, 0.46, 0.1, '#b79cf0', 0, -0.35, 0); box(q, 0.2, 0.2, 0.11, '#ffffff', 0, -0.35, 0.005); ball(q, 0.05, '#6dbb72', 0, -0.35, 0.07); arc(q, 0.07, 0.02, '#888', 0, -0.07, 0);
+    if (!up) { q.rotation.x = -PI / 2; q.position.set(0, 0.06, -0.3); }
+    return g;
+  }
+
+  /* ----- 책상 ----- */
+  function book(c, th = 0.14) { const g = G(); box(g, 0.52, th, 0.7, c, 0, th / 2, 0); box(g, 0.5, th - 0.05, 0.66, '#fffdf5', 0.03, th / 2, 0); box(g, 0.3, 0.012, 0.14, '#fff3b0', 0, th + 0.004, -0.14); return g; }
+  function bookUp(c, th = 0.14) { const g = G(); box(g, th, 0.7, 0.5, c, 0, 0.35, 0); box(g, th + 0.012, 0.18, 0.02, '#fff3b0', 0, 0.46, 0.25); box(g, th - 0.05, 0.02, 0.46, '#fffdf5', 0, 0.7, 0); return g; }
+  function notebook(c, o = {}) {
+    const g = book(c, 0.07);
+    if (o.band) box(g, 0.06, 0.075, 0.71, '#3b2f2f', 0.16, 0.04, 0);
+    if (o.spring) for (let i = 0; i < 7; i++) torus(g, 0.04, 0.012, '#888', -0.26, 0.045, -0.3 + i * 0.1);
+    return g;
+  }
+  function sheet(c = '#6c8cf5') { const g = G(); box(g, 0.5, 0.02, 0.68, '#ffffff', 0, 0.02, 0); box(g, 0.4, 0.012, 0.08, c, 0, 0.032, -0.24); [-0.1, 0, 0.1, 0.2].forEach(z => box(g, 0.38, 0.01, 0.02, '#b9b9c6', 0, 0.032, z)); return g; }
+  function sheetUp(c = '#6c8cf5') { const g = G(); box(g, 0.5, 0.66, 0.02, '#ffffff', 0, 0.33, 0); box(g, 0.4, 0.08, 0.012, c, 0, 0.56, 0.012); [0.42, 0.32, 0.22].forEach(y => box(g, 0.38, 0.02, 0.01, '#b9b9c6', 0, y, 0.012)); return g; }
+  function ency() { const g = G(); ['#8f6be8', '#e8635a', '#3bb8a5'].forEach((c, i) => { box(g, 0.66, 0.2, 0.8, c, i * 0.03 - 0.03, 0.1 + i * 0.2, 0); box(g, 0.64, 0.14, 0.76, '#fffdf5', i * 0.03, 0.1 + i * 0.2, 0); }); return g; }
+  function paint() {
+    const g = G(); box(g, 0.8, 0.08, 0.5, '#ffffff', 0, 0.04, 0);
+    ['#e8635a', '#ffd24a', '#6dbb72', '#4a90d9', '#8f6be8', '#3b2f2f'].forEach((c, i) => cyl(g, 0.075, 0.075, 0.03, c, -0.28 + (i % 3) * 0.2, 0.095, i < 3 ? -0.11 : 0.11));
+    cyl(g, 0.025, 0.025, 0.44, '#c98a55', 0.31, 0.11, 0, 8).rotation.x = PI / 2;
+    return g;
+  }
+  function pencil(c = '#ffd24a') { const g = G(); cyl(g, 0.06, 0.06, 0.62, c, 0, 0.07, 0, 8).rotation.z = PI / 2; cone(g, 0.06, 0.16, '#f3d9b5', 0.39, 0.07, 0, 8).rotation.z = -PI / 2; cone(g, 0.025, 0.06, '#333', 0.44, 0.07, 0, 8).rotation.z = -PI / 2; cyl(g, 0.064, 0.064, 0.1, '#f27ba6', -0.36, 0.07, 0, 8).rotation.z = PI / 2; return g; }
+  function pen() { const g = G(); cyl(g, 0.055, 0.055, 0.66, '#4a90d9', 0, 0.07, 0, 10).rotation.z = PI / 2; cone(g, 0.055, 0.14, '#cfd6dc', 0.4, 0.07, 0, 10).rotation.z = -PI / 2; box(g, 0.3, 0.02, 0.03, '#cfd6dc', -0.15, 0.13, 0); cyl(g, 0.06, 0.06, 0.08, '#2e69a8', -0.34, 0.07, 0, 10).rotation.z = PI / 2; return g; }
+  function crayons() {
+    const g = G(); box(g, 0.66, 0.14, 0.46, '#ffd24a', 0, 0.07, 0); box(g, 0.66, 0.02, 0.1, '#e8974a', 0, 0.15, 0.17);
+    ['#e8635a', '#ff9f43', '#6dbb72', '#4a90d9', '#8f6be8'].forEach((c, i) => { cyl(g, 0.05, 0.05, 0.3, c, -0.24 + i * 0.12, 0.16, -0.05, 8).rotation.x = PI / 2; cone(g, 0.05, 0.1, c, -0.24 + i * 0.12, 0.16, -0.25, 8).rotation.x = -PI / 2; });
+    return g;
+  }
+  function brush() { const g = G(); cyl(g, 0.045, 0.035, 0.6, '#c98a55', -0.05, 0.06, 0, 8).rotation.z = PI / 2; cyl(g, 0.05, 0.05, 0.12, '#cfd6dc', 0.3, 0.06, 0, 8).rotation.z = PI / 2; cone(g, 0.055, 0.22, '#3b2f2f', 0.46, 0.06, 0, 8).rotation.z = -PI / 2; return g; }
+  function scissors() {
+    const g = G();
+    [-1, 1].forEach(s => { const q = G(); q.rotation.y = s * 0.22; box(q, 0.5, 0.03, 0.07, '#cfd6dc', 0.2, 0.04, 0); torus(q, 0.1, 0.035, '#e8635a', -0.16, 0.04, s * 0.02).rotation.x = PI / 2; g.add(q); });
+    cyl(g, 0.03, 0.03, 0.06, '#666', 0, 0.05, 0, 8);
+    return g;
+  }
+  function ruler() { const g = G(); box(g, 0.9, 0.035, 0.2, '#ffe08a', 0, 0.02, 0); for (let i = 0; i < 9; i++) box(g, 0.012, 0.01, i % 2 ? 0.06 : 0.1, '#8a6a1a', -0.4 + i * 0.1, 0.042, -0.05); return g; }
+  function clip() { const g = G(); const b = cyl(g, 0.2, 0.2, 0.42, '#33333d', 0, 0.12, 0, 3); b.rotation.x = PI / 2; b.rotation.z = PI; [-1, 1].forEach(s => { arc(g, 0.13, 0.016, '#cfd6dc', 0, 0.2, s * 0.1).rotation.x = s * 0.9; }); return g; }
+  function backpack() {
+    const g = G(); box(g, 0.6, 0.62, 0.36, '#e8635a', 0, 0.31, 0); cyl(g, 0.3, 0.3, 0.36, '#e8635a', 0, 0.62, 0, 16).rotation.x = PI / 2;
+    box(g, 0.42, 0.28, 0.1, '#ffd24a', 0, 0.24, 0.21); box(g, 0.44, 0.03, 0.02, '#b9443c', 0, 0.56, 0.19); arc(g, 0.1, 0.025, '#b9443c', 0, 0.9, 0);
+    [-1, 1].forEach(s => box(g, 0.09, 0.6, 0.05, '#b9443c', s * 0.2, 0.4, -0.2));
+    return g;
+  }
+
+  /* ----- 태블릿 속 ----- */
+  function tile(e, bg, photo) {
+    const g = G(), q = G(); g.add(q); q.rotation.x = -0.45; q.position.y = 0.05;
+    box(q, 0.76, 0.76, 0.14, photo ? '#ffffff' : bg, 0, 0.38, 0);
+    face(q, e, photo ? 0.6 : 0.66, photo ? 0.6 : 0.66, 0, photo ? 0.42 : 0.38, 0.074, photo ? bg : null);
+    return g;
+  }
+
+  /* ----- 분리배출 ----- */
+  function receipt() { const g = G(); box(g, 0.28, 0.015, 0.7, '#ffffff', 0, 0.02, 0); [-0.22, -0.12, -0.02, 0.08, 0.18].forEach(z => box(g, 0.2, 0.008, 0.025, '#9aa3ad', 0, 0.03, z)); tube(g, 0.07, 0.07, 0.28, '#ffffff', 0, 0.08, 0.37, 12).rotation.z = PI / 2; return g; }
+  function eggshell() { const g = G(), m = mat('#fff3df', true); const a = dome(g, 0.22, m, -0.14, 0.22, 0); a.rotation.x = PI; a.rotation.z = 0.2; const b = dome(g, 0.2, m, 0.2, 0.2, 0.08); b.rotation.x = PI; b.rotation.z = -0.5; ball(g, 0.06, '#fff3df', 0.05, 0.03, -0.2).scale.y = 0.3; return g; }
+  function bone() { const g = G(); cyl(g, 0.055, 0.055, 0.5, '#f7f0e0', 0, 0.1, 0, 8).rotation.z = PI / 2; [-1, 1].forEach(s => { ball(g, 0.09, '#f7f0e0', s * 0.27, 0.1, 0.06); ball(g, 0.09, '#f7f0e0', s * 0.27, 0.1, -0.06); }); return g; }
+  function seashell() { const g = G(); const d = dome(g, 0.3, '#ffd9c7', 0, 0, 0); d.scale.set(1, 0.45, 0.9); for (let i = -2; i <= 2; i++) { const r = box(g, 0.02, 0.02, 0.26, '#e8a58a', i * 0.09, 0.1 - Math.abs(i) * 0.02, 0.04); r.rotation.y = i * 0.22; r.rotation.x = 0.35; } ball(g, 0.06, '#e8a58a', 0, 0.03, -0.26); return g; }
+  function peachPit() { const g = G(); ball(g, 0.2, '#9a6532', 0, 0.14, 0).scale.set(0.85, 0.65, 1.15); [[-.06, .25, .05], [.07, .24, -.06], [0, .25, .12], [.02, .24, -.14]].forEach(p => ball(g, 0.03, '#5f3b18', ...p)); return g; }
+  function banana() {
+    const g = G();
+    for (let i = 0; i < 4; i++) { const s = G(); s.rotation.y = i * PI / 2 + 0.4; box(s, 0.16, 0.05, 0.42, '#ffd93b', 0, 0.07, 0.24).rotation.x = 0.22; box(s, 0.11, 0.02, 0.36, '#fff6c9', 0, 0.1, 0.24).rotation.x = 0.22; g.add(s); }
+    cyl(g, 0.06, 0.08, 0.16, '#b98c2a', 0, 0.16, 0, 8); return g;
+  }
+  function riceBowl(wet) {
+    const g = G(); cyl(g, 0.32, 0.18, 0.24, '#7fb3e6', 0, 0.12, 0, 18); ball(g, 0.27, '#ffffff', 0, 0.22, 0).scale.y = 0.45;
+    [['#e8635a', -.1, .08], ['#6dbb72', .12, -.04], ['#e8974a', .02, -.14]].forEach(p => ball(g, 0.06, p[0], p[1], 0.33, p[2]));
+    if (wet) { disc(g, 0.48, mat('#8fd6ff', false, 0.7), 0, 0.012, 0); [[-.4, .12], [.42, .2], [.3, -.34], [-.25, -.38]].forEach(p => ball(g, 0.06, '#6cc5ff', p[0], 0.06, p[1])); }
+    else torus(g, 0.36, 0.03, '#cfd6dc', 0, 0.24, 0).rotation.x = PI / 2;
+    return g;
+  }
+  function battery() { const g = G(); cyl(g, 0.11, 0.11, 0.42, '#33333d', -0.04, 0.11, 0, 12).rotation.z = PI / 2; cyl(g, 0.112, 0.112, 0.16, '#e8974a', 0.2, 0.11, 0, 12).rotation.z = PI / 2; cyl(g, 0.045, 0.045, 0.06, '#cfd6dc', 0.31, 0.11, 0, 8).rotation.z = PI / 2; return g; }
+  function lamp() { const g = G(); cyl(g, 0.075, 0.075, 0.95, '#fbfbff', 0, 0.08, 0, 10).rotation.z = PI / 2; [-1, 1].forEach(s => cyl(g, 0.08, 0.08, 0.07, '#9aa3ad', s * 0.5, 0.08, 0, 10).rotation.z = PI / 2); return g; }
+  function mirror(wrapped) {
+    const g = G();
+    if (wrapped) { box(g, 0.8, 0.14, 0.62, '#e9e6dc', 0, 0.07, 0); [-0.2, -0.08, 0.04, 0.16].forEach(z => box(g, 0.66, 0.01, 0.03, '#9aa3ad', 0, 0.145, z)); box(g, 0.1, 0.15, 0.64, '#ffd24a', -0.2, 0.072, 0); box(g, 0.1, 0.15, 0.64, '#ffd24a', 0.22, 0.072, 0); return g; }
+    const f = cyl(g, 0.36, 0.36, 0.06, '#b9772f', 0, 0.03, 0, 24); f.scale.z = 1.2; const gl = cyl(g, 0.3, 0.3, 0.07, '#bfe9ff', 0, 0.034, 0, 24); gl.scale.z = 1.2;
+    [[0.3, 0.5], [0.26, -0.7], [0.2, 2.2]].forEach(p => { const c = box(g, p[0], 0.012, 0.016, '#5a7a8a', 0.02, 0.075, 0); c.rotation.y = p[1]; c.position.x += Math.cos(p[1]) * p[0] / 2; c.position.z -= Math.sin(p[1]) * p[0] / 2; });
+    box(g, 0.1, 0.06, 0.2, '#b9772f', 0, 0.03, 0.5); return g;
+  }
+  function can(crushed) {
+    const g = G(), q = G(); g.add(q);
+    cyl(q, 0.17, 0.17, 0.46, '#e8533f', 0, 0.25, 0, 14); cyl(q, 0.16, 0.16, 0.04, '#cfd6dc', 0, 0.5, 0, 14); cyl(q, 0.16, 0.16, 0.04, '#cfd6dc', 0, 0.02, 0, 14); ball(q, 0.07, '#ffffff', 0, 0.26, 0.15).scale.z = 0.3;
+    if (crushed) { q.scale.y = 0.3; q.rotation.z = 0.12; }
+    return g;
+  }
+  function tuna(clean) {
+    const g = G(); cyl(g, 0.32, 0.32, 0.18, '#e9b949', 0, 0.09, 0, 20); cyl(g, 0.325, 0.325, 0.09, '#4a90d9', 0, 0.09, 0, 20);
+    if (clean) cyl(g, 0.27, 0.27, 0.02, '#cfd6dc', 0, 0.17, 0, 20);
+    else { cyl(g, 0.28, 0.28, 0.02, '#a8793a', 0, 0.175, 0, 20); const l = cyl(g, 0.3, 0.3, 0.02, '#cfd6dc', 0, 0.36, -0.26, 20); l.rotation.x = 1.1; ball(g, 0.05, '#8a5a2b', 0.1, 0.2, 0.05); ball(g, 0.04, '#8a5a2b', -0.1, 0.2, -0.04); }
+    return g;
+  }
+  function gasCan(done) {
+    const g = G(); cyl(g, 0.17, 0.17, 0.6, '#e8533f', 0, 0.3, 0, 14); cyl(g, 0.175, 0.175, 0.2, '#ffe08a', 0, 0.3, 0, 14);
+    const d = dome(g, 0.17, mat('#cfd6dc'), 0, 0.6, 0); d.scale.y = 0.5; cyl(g, 0.04, 0.04, 0.1, '#888', 0, 0.72, 0, 8);
+    if (!done) { cyl(g, 0.09, 0.09, 0.12, '#e8533f', 0, 0.75, 0, 10); cone(g, 0.06, 0.14, '#e8533f', 0, 0.3, 0.18, 8); }
+    return g;
+  }
+  function carton(flat) {
+    const g = G();
+    if (flat) { box(g, 0.78, 0.04, 0.56, '#ffffff', 0, 0.03, 0); box(g, 0.3, 0.012, 0.56, '#4a90d9', 0.1, 0.052, 0); box(g, 0.012, 0.01, 0.56, '#b9b9c6', -0.2, 0.052, 0); return g; }
+    box(g, 0.34, 0.5, 0.34, '#ffffff', 0, 0.25, 0); box(g, 0.345, 0.2, 0.345, '#4a90d9', 0, 0.26, 0);
+    const r = cyl(g, 0.02, 0.24, 0.2, '#ffffff', 0, 0.6, 0, 4); r.rotation.y = PI / 4; box(g, 0.34, 0.07, 0.03, '#ffffff', 0, 0.72, 0);
+    return g;
+  }
+  function parcel(flat) {
+    const g = G();
+    if (flat) { box(g, 0.95, 0.06, 0.72, '#c99a62', 0, 0.03, 0); box(g, 0.012, 0.01, 0.72, '#8f6636', -0.2, 0.065, 0); box(g, 0.012, 0.01, 0.72, '#8f6636', 0.2, 0.065, 0); return g; }
+    box(g, 0.72, 0.5, 0.56, '#c99a62', 0, 0.25, 0); box(g, 0.74, 0.02, 0.12, '#f3e2a9', 0, 0.505, 0); box(g, 0.12, 0.3, 0.57, '#f3e2a9', 0, 0.36, 0);
+    box(g, 0.26, 0.012, 0.18, '#ffffff', 0.2, 0.508, 0.16);
+    return g;
+  }
+  function bottle(kind, clean) {
+    const g = G(), glass = kind === 'glass', c = glass ? mat('#5fbf8a', false, 0.8) : mat('#cdeeff', false, 0.6);
+    cyl(g, 0.17, 0.17, 0.46, c, 0, 0.23, 0, 14); cyl(g, 0.07, 0.17, 0.14, c, 0, 0.53, 0, 14); cyl(g, 0.07, 0.07, 0.12, c, 0, 0.66, 0, 12);
+    if (!clean) { cyl(g, 0.08, 0.08, 0.07, glass ? '#e8635a' : '#3b7dd8', 0, 0.74, 0, 12); cyl(g, 0.175, 0.175, 0.2, glass ? '#fff3b0' : '#6fcf97', 0, 0.24, 0, 14); }
+    return g;
+  }
+  function snackBag() { const g = G(); ball(g, 0.3, '#ff9f43', 0, 0.12, 0).scale.set(0.95, 0.38, 1.25); box(g, 0.5, 0.03, 0.08, '#cfd6dc', 0, 0.1, -0.38); box(g, 0.5, 0.03, 0.08, '#cfd6dc', 0, 0.1, 0.38); ball(g, 0.11, '#ffd24a', 0, 0.2, 0).scale.y = 0.3; return g; }
+  function plasticBag() { const g = G(); ball(g, 0.3, mat('#f4f7fb', false, 0.85), 0, 0.2, 0).scale.set(1, 0.7, 0.9); [-1, 1].forEach(s => { arc(g, 0.09, 0.02, '#f4f7fb', s * 0.12, 0.4, 0); }); return g; }
+
+  /* ================= 가구 ================= */
+  function openBox(g, w, h, d, c, y = 0, x = 0, z = 0, t = 0.06) {
+    box(g, w, t, d, c, x, y + t / 2, z);
+    box(g, w, h, t, c, x, y + h / 2, z - d / 2 + t / 2); box(g, w, h, t, c, x, y + h / 2, z + d / 2 - t / 2);
+    box(g, t, h, d, c, x - w / 2 + t / 2, y + h / 2, z); box(g, t, h, d, c, x + w / 2 - t / 2, y + h / 2, z);
+  }
+  function table(g, w, d, h, c, lc) {
+    box(g, w, 0.14, d, c, 0, h - 0.07, 0);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => box(g, 0.14, h - 0.14, 0.14, lc, p[0] * (w / 2 - 0.1), (h - 0.14) / 2, p[1] * (d / 2 - 0.1)));
+  }
+  function bin(g, w, d, c, dark, e) {
+    openBox(g, w, 1.0, d, c, 0, 0, 0, 0.07); box(g, w - 0.14, 0.72, d - 0.14, dark, 0, 0.4, 0);
+    box(g, w + 0.06, 0.08, 0.1, dark, 0, 1.0, d / 2); box(g, w + 0.06, 0.08, 0.1, dark, 0, 1.0, -d / 2);
+    if (e) face(g, e, 0.62, 0.62, 0, 0.52, d / 2 + 0.012, '#ffffff');
+  }
+  const F = {
+    bed(g) {
+      box(g, 2.8, 0.45, 3.7, '#b9773a', 0, 0.23, 0); box(g, 2.6, 0.3, 3.5, '#ffffff', 0, 0.6, 0.02);
+      box(g, 2.8, 1.35, 0.18, '#b9773a', 0, 0.68, -1.84); box(g, 1.7, 0.22, 0.7, '#fff3b0', 0, 0.86, -1.2);
+    },
+    desk(g) {
+      table(g, 2.6, 1.2, 1.29, '#c98a55', '#a66d3c');
+      cyl(g, 0.05, 0.05, 0.7, '#3bb8a5', 0.05, 1.64, -0.4, 8); cone(g, 0.3, 0.3, '#3bb8a5', 0.05, 2.0, -0.3).rotation.x = 0.4;
+    },
+    toy(g) {
+      box(g, 2.0, 0.55, 1.3, '#f48fb1', 0, 0.28, 0); box(g, 1.84, 0.04, 1.14, '#c2557c', 0, 0.56, 0);
+      box(g, 2.0, 0.12, 1.2, '#f7a8c2', 0, 1.0, -0.78).rotation.x = 1.25;
+      [-0.6, 0, 0.6].forEach(x => ball(g, 0.09, '#fff3b0', x, 0.28, 0.67));
+    },
+    umb(g) { tube(g, 0.42, 0.34, 0.85, '#8aa4ff', 0, 0.43, 0, 20); torus(g, 0.42, 0.04, '#5b74d6', 0, 0.86, 0).rotation.x = PI / 2; cyl(g, 0.34, 0.34, 0.04, '#5b74d6', 0, 0.02, 0); },
+    basket(g, c = '#3bb8a5', d = '#26907f', f = '#2e9d8c') {
+      tube(g, 0.66, 0.52, 0.85, c, 0, 0.43, 0); torus(g, 0.66, 0.055, d, 0, 0.86, 0).rotation.x = PI / 2; cyl(g, 0.52, 0.52, 0.04, d, 0, 0.02, 0); cyl(g, 0.56, 0.5, 0.55, f, 0, 0.3, 0);
+    },
+    make(g) { table(g, 1.9, 1.1, 0.79, '#8f6be8', '#6a48c4'); },
+    wardrobe(g, w, h, c = '#e9a85c') {
+      box(g, w, h, 1.1, c, 0, h / 2, 0); box(g, 0.03, h - 0.2, 0.02, SHADE, 0, h / 2, 0.56);
+      [-0.12, 0.12].forEach(x => ball(g, 0.06, '#8a5a22', x, h * 0.55, 0.58));
+    },
+    rack(g) {
+      [-1.4, 1.4].forEach(x => { cyl(g, 0.06, 0.06, 2.5, '#9aa3ad', x, 1.25, 0, 10); box(g, 0.16, 0.08, 0.9, '#7c8794', x, 0.04, 0); });
+      cyl(g, 0.045, 0.045, 2.9, '#cfd6dc', 0, 2.43, 0, 10).rotation.z = PI / 2;
+    },
+    shelf2(g) {
+      [-1.04, 1.04].forEach(x => box(g, 0.1, 1.4, 1.0, '#c98a55', x, 0.7, 0));
+      box(g, 2.2, 0.1, 1.0, '#e0a871', 0, 1.4, 0); box(g, 2.2, 0.1, 1.0, '#e0a871', 0, 0.7, 0); box(g, 2.2, 0.1, 1.0, '#c98a55', 0, 0.05, 0); box(g, 2.2, 1.4, 0.06, '#b9773a', 0, 0.7, -0.47);
+    },
+    divBox(g) {
+      table(g, 1.3, 1.3, 0.5, '#f7a8c2', '#c2557c'); openBox(g, 1.24, 0.3, 1.24, '#f27ba6', 0.5);
+      box(g, 1.2, 0.26, 0.04, '#c2557c', 0, 0.65, 0); box(g, 0.04, 0.26, 1.2, '#c2557c', 0, 0.65, 0);
+    },
+    washer(g) {
+      box(g, 1.5, 1.3, 1.3, '#f4f7fb', 0, 0.65, 0); cyl(g, 0.5, 0.5, 0.03, '#445066', 0, 1.31, 0.02, 24);
+      cyl(g, 0.4, 0.4, 0.06, '#9fdcff', 0, 0.58, 0.66, 24).rotation.x = PI / 2; torus(g, 0.42, 0.05, '#cfd6dc', 0, 0.58, 0.68);
+      box(g, 1.5, 0.22, 0.1, '#dfe6ee', 0, 1.42, -0.6); [-0.4, -0.2].forEach(x => ball(g, 0.05, '#6c8cf5', x, 1.44, -0.54));
+    },
+    sewing(g) {
+      F.basket(g, '#c99a62', '#8f6636', '#b98c5c');
+      cyl(g, 0.12, 0.12, 0.2, '#e8635a', -0.5, 0.98, 0.3, 12); cyl(g, 0.15, 0.15, 0.03, '#fff', -0.5, 1.09, 0.3, 12); cyl(g, 0.15, 0.15, 0.03, '#fff', -0.5, 0.87, 0.3, 12);
+      cyl(g, 0.015, 0.015, 0.5, '#cfd6dc', 0.5, 1.05, 0.3, 6).rotation.z = 0.5;
+    },
+    openWardrobe(g) {
+      box(g, 2.6, 2.5, 0.08, '#d9924a', 0, 1.25, -0.5); [-1.25, 1.25].forEach(x => box(g, 0.1, 2.5, 1.1, '#e9a85c', x, 1.25, 0));
+      box(g, 2.6, 0.1, 1.1, '#e9a85c', 0, 2.5, 0); box(g, 2.6, 0.1, 1.1, '#c98a55', 0, 0.05, 0);
+      cyl(g, 0.04, 0.04, 2.4, '#cfd6dc', 0, 2.1, 0, 8).rotation.z = PI / 2;
+      [[-0.35, 'shirt', '#9fdcff'], [0.3, 'tee', '#ffd24a']].forEach(p => { const h = hung(p[1], p[2]); h.position.set(p[0], 2.1, 0); g.add(h); });
+      [-1, 1].forEach(s => { const d = box(g, 1.2, 2.4, 0.07, '#f0b872', s * 1.78, 1.25, 0.95); d.rotation.y = s * -1.0; });
+    },
+    ideaTable(g) {
+      table(g, 2.0, 1.1, 0.79, '#b79cf0', '#8f6be8');
+      const s = emojiSprite('💡', 0.7); s.position.set(0, 1.75, -0.3); g.add(s);
+      box(g, 0.5, 0.6, 0.08, '#6dbb72', 0, 1.1, -0.42); arc(g, 0.14, 0.03, '#6dbb72', 0, 1.4, -0.42);
+    },
+    bookStand(g, c, dark) {
+      box(g, 1.9, 0.9, 0.9, c, 0, 0.45, 0); box(g, 0.03, 0.7, 0.02, SHADE, 0, 0.45, 0.46);
+      box(g, 1.9, 0.95, 0.07, dark, 0, 1.37, -0.42); [-0.91, 0.91].forEach(x => box(g, 0.08, 0.95, 0.9, dark, x, 1.37, 0));
+      box(g, 0.1, 0.5, 0.4, '#cfd6dc', 0.55, 1.15, 0);
+    },
+    lowShelf(g) {
+      [-0.96, 0.96].forEach(x => box(g, 0.08, 2.0, 1.0, '#7ecfc0', x, 1.0, 0)); box(g, 2.0, 2.0, 0.06, '#5bb3a3', 0, 1.0, -0.47);
+      box(g, 2.0, 0.08, 1.0, '#7ecfc0', 0, 0.04, 0); box(g, 2.0, 0.08, 0.55, '#7ecfc0', 0, 1.05, -0.2); box(g, 2.0, 0.08, 0.55, '#7ecfc0', 0, 2.0, -0.2);
+      ball(g, 0.24, '#4a90d9', -0.45, 1.4, -0.2); cyl(g, 0.12, 0.16, 0.08, '#8a5a22', -0.45, 1.13, -0.2, 10);
+      box(g, 0.34, 0.4, 0.3, '#ffd24a', 0.4, 1.29, -0.2); ball(g, 0.2, '#6dbb72', 0, 2.3, -0.2); cyl(g, 0.14, 0.1, 0.2, '#e8974a', 0, 2.14, -0.2, 10);
+    },
+    fileDesk(g) {
+      table(g, 2.0, 1.1, 0.98, '#c98a55', '#a66d3c');
+      openBox(g, 0.9, 0.55, 0.44, mat('#8fd6ff', false, 0.5), 0.98);
+      cyl(g, 0.13, 0.11, 0.26, '#f27ba6', 0.75, 1.11, 0.1, 12); cyl(g, 0.025, 0.025, 0.4, '#ffd24a', 0.75, 1.3, 0.1, 6).rotation.z = 0.2;
+    },
+    nameBox(g, c, e) {
+      box(g, 1.7, 0.6, 1.0, '#c98a55', 0, 0.3, 0); openBox(g, 1.44, 0.46, 0.84, c, 0.6);
+      face(g, e, 0.4, 0.4, 0, 0.84, 0.432, '#ffffff');
+    },
+    handDesk(g) {
+      table(g, 2.4, 1.3, 1.26, '#c98a55', '#a66d3c');
+      cyl(g, 0.05, 0.05, 0.7, '#8f6be8', -0.95, 1.6, -0.4, 8); cone(g, 0.3, 0.3, '#8f6be8', -0.95, 1.96, -0.3).rotation.x = 0.4;
+      box(g, 0.7, 0.08, 0.7, '#e8974a', 0.2, 0.6, 1.0); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(p => box(g, 0.08, 0.56, 0.08, '#b9773a', 0.2 + p[0] * 0.28, 0.28, 1.0 + p[1] * 0.28));
+    },
+    trashCan(g) {
+      tube(g, 0.6, 0.5, 1.0, '#8d97a5', 0, 0.5, 0); cyl(g, 0.5, 0.5, 0.04, '#5f6b7a', 0, 0.02, 0); torus(g, 0.6, 0.05, '#5f6b7a', 0, 1.0, 0).rotation.x = PI / 2;
+      face(g, '🗑️', 0.6, 0.6, 0, 0.55, 0.62);
+    },
+    folder(g, c, light) {
+      box(g, 2.0, 1.0, 0.1, c, 0, 0.5, -0.42); box(g, 0.8, 0.22, 0.1, c, -0.55, 1.1, -0.42);
+      box(g, 2.0, 0.1, 0.9, c, 0, 0.05, 0); box(g, 2.0, 0.55, 0.1, light, 0, 0.3, 0.42);
+      [-0.97, 0.97].forEach(x => box(g, 0.06, 0.55, 0.9, light, x, 0.3, 0));
+    },
+    album(g) {
+      table(g, 1.8, 1.0, 0.7, '#e8974a', '#b9773a');
+      [-1, 1].forEach(s => box(g, 0.8, 0.06, 0.9, '#fff7e8', s * 0.41, 0.76, 0).rotation.z = s * 0.12);
+      box(g, 0.06, 0.1, 0.9, '#b9773a', 0, 0.75, 0); face(g, '📷', 0.4, 0.4, -0.42, 0.86, 0.1).rotation.x = -PI / 2;
+    },
+    bag(g) {
+      tube(g, 0.8, 0.7, 1.15, '#f6f6f0', 0, 0.58, 0); cyl(g, 0.74, 0.68, 0.95, '#deded6', 0, 0.48, 0); torus(g, 0.76, 0.045, '#e8635a', 0, 0.7, 0).rotation.x = PI / 2;
+      [-1, 1].forEach(s => arc(g, 0.16, 0.035, '#f6f6f0', s * 0.75, 1.15, 0));
+    },
+    foodBin(g) {
+      tube(g, 0.56, 0.48, 0.9, '#ff9f43', 0, 0.45, 0); cyl(g, 0.5, 0.46, 0.72, '#d97f2b', 0, 0.37, 0); torus(g, 0.56, 0.045, '#d97f2b', 0, 0.9, 0).rotation.x = PI / 2;
+      cyl(g, 0.58, 0.58, 0.06, '#ffb86b', 0, 1.0, -0.72, 20).rotation.x = 1.2;
+    },
+    special(g) {
+      box(g, 2.0, 1.3, 1.2, '#3bb8a5', 0, 0.65, 0); [-0.5, 0.5].forEach(x => { box(g, 0.8, 0.02, 0.9, '#1f6e62', x, 1.31, 0); box(g, 0.86, 0.1, 0.06, '#26907f', x, 1.34, 0.45); });
+      face(g, '🔋', 0.5, 0.5, -0.5, 0.65, 0.612, '#ffffff'); face(g, '💡', 0.5, 0.5, 0.5, 0.65, 0.612, '#ffffff');
+    }
+  };
+
+  /* ================= 미션별 장면 ================= */
+  const cl = (kind, c, o) => ({ make: () => lay(kind, c, o), g: [kind, c, o], c });
+  const BINS = [-4.6, -2.3, 0, 2.3, 4.6];
+  const SC = R3.SCENES;
+
+  /* ----- 1. 물건아, 제자리로! ----- */
+  SC.room = [{
+    room: scene => shell(scene),
+    cheer: '우와! 방이 반짝반짝해졌어!',
+    places: {
+      bed: { x: -4.5, z: -3.1, w: 2.8, d: 3.7, ly: 2.3, build: F.bed },
+      desk: { x: -0.6, z: -4.35, w: 2.6, d: 1.2, ly: 2.55, build: F.desk },
+      toy: { x: 3.9, z: -4.2, w: 2.0, d: 1.3, ly: 2.25, build: F.toy },
+      umb: { x: 5.3, z: -0.9, w: 0.9, d: 0.9, ly: 2.2, build: F.umb },
+      wash: { x: -5.1, z: 1.9, w: 1.3, d: 1.3, ly: 1.9, build: g => F.basket(g) },
+      make: { x: 4.6, z: 3.3, w: 1.9, d: 1.1, ly: 1.85, build: F.make }
+    },
+    look: {
+      '젖은 우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
+      '흙 묻은 축구공': { make: () => soccer(false), after: () => soccer(true), verb: '손가락으로 쓱쓱 문질러 흙을 닦아요!', slot: [-0.55, 0.62, 0.05] },
+      '곰 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
+      '퍼즐 조각': { make: puzzle, slot: [0.6, 0.74, 0.08] },
+      '매일 쓰는 필통': { make: pencilCase, slot: [-0.55, 1.32, 0.15] },
+      '공부 시간 알람 시계': { make: clock, slot: [0.65, 1.32, -0.15] },
+      '구겨진 이불': { make: () => blanket(false), after: () => blanket(true), verb: '좌우로 탈탈 흔들어 반듯하게 펴요!', slot: [0, 0.82, 0.55], grow: [3.1, 1, 3.3] },
+      '벗어 둔 양말': { make: socks, slot: [-0.18, 0.72, 0.1] },
+      '땀에 젖은 체육복': { make: () => lay('tee', '#6dbb72', { drops: 1 }), slot: [0.1, 0.8, -0.1] },
+      '튼튼한 빈 상자': { make: emptyBox, slot: [-0.4, 0.82, 0] },
+      '다 쓴 휴지 심': { make: tissueCore, slot: [0.45, 0.82, 0] }
+    }
+  }];
+
+  /* ----- 2. 옷장 정리의 달인 ----- */
+  const closetRoom = scene => {
+    shell(scene, { floor: '#e9c79c', line: '#d3a872', wall: '#ffe3ea', wall2: '#fff0f3', base: '#e6a4b6', win: 5.0, rug: ['#cfe9ff', '#e6f4ff'] });
+    box(scene, 0.06, 2.0, 1.1, '#c98a55', -6.12, 1.5, 1.2); box(scene, 0.07, 1.8, 0.9, '#d8f1ff', -6.11, 1.5, 1.2);
+  };
+  SC.closet = [{
+    room: closetRoom, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
+    places: {
+      top: { x: -4.7, z: -4.4, w: 2.0, d: 1.1, ly: 2.85, grow: 0.9, build: g => { F.wardrobe(g, 2.0, 1.7); openBox(g, 1.84, 0.5, 0.98, '#3bb8a5', 1.7); },
+        slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], store: it => (it.look.g ? folded(it.look.c) : null) },
+      hang: { x: -1.5, z: -4.45, w: 3.0, d: 0.9, ly: 3.05, build: F.rack, slots: [[-0.9, 2.4, 0], [0, 2.4, 0], [0.9, 2.4, 0]], store: it => (it.look.g ? hung(...it.look.g) : null) },
+      fold: { x: 2.4, z: -4.45, w: 2.2, d: 1.0, ly: 2.35, build: F.shelf2, slots: [[-0.52, 1.46, 0.05], [0.52, 1.46, 0.05], [0, 0.76, 0.18]], store: it => (it.look.g ? folded(it.look.c) : null) },
+      box: { x: 5.0, z: -1.4, w: 1.4, d: 1.4, ly: 1.75, grow: 0.85, build: F.divBox, slots: [[-0.3, 0.58, -0.3], [0.3, 0.58, 0.3], [0.3, 0.58, -0.3]], store: it => (it.look.g ? folded(it.look.c) : rolledSocks()) }
+    },
+    look: {
+      '두꺼운 겨울 패딩': cl('padding', '#e8635a'),
+      '털목도리': { make: scarf }, '털장갑': { make: gloves },
+      '얇은 여름 겉옷': cl('jacket', '#bfe9ff'),
+      '하늘하늘 원피스': cl('dress', '#f27ba6'),
+      '반소매 셔츠': cl('shirt', '#9fdcff'),
+      '면 티셔츠': cl('tee', '#ffd24a'),
+      '청바지': cl('jeans', '#4a6fb5'),
+      '잘 늘어나는 니트 조끼': cl('vest', '#8f6be8'),
+      '양말': { make: socks },
+      '속옷': cl('tank', '#ffffff', { h: 0.6 })
+    }
+  }, {
+    room: closetRoom, tip: '옷을 오래 입으려면 잘 돌봐야 해요. 옷과 물건을 알맞은 곳으로 보내요!', cheer: '옷장이 깔끔해졌어!',
+    places: {
+      wash: { x: -4.6, z: -4.3, w: 1.5, d: 1.3, ly: 2.4, grow: 0.85, build: F.washer, slots: [[-0.18, 1.33, 0.02], [0.2, 1.4, 0.06]], store: it => crumple(it.look.c) },
+      mend: { x: 4.9, z: 1.4, w: 1.4, d: 1.4, ly: 1.8, grow: 0.8, build: F.sewing, slots: [[-0.12, 0.6, 0], [0.14, 0.74, 0.04]], store: it => folded(it.look.c) },
+      in: { x: -0.9, z: -4.4, w: 2.6, d: 1.1, ly: 3.0, build: F.openWardrobe, slots: [[-0.85, 0.1, 0.15], [0.85, 0.1, 0.15]] },
+      reuse: { x: 3.2, z: -4.3, w: 2.0, d: 1.1, ly: 2.5, build: F.ideaTable, slots: [[-0.5, 0.8, 0.12], [0.45, 0.8, 0.12]], store: it => folded(it.look.c) }
+    },
+    look: {
+      '얼룩 묻은 티셔츠': cl('tee', '#ffffff', { stains: 1 }),
+      '땀이 밴 운동복': cl('tee', '#6dbb72', { stripe: 1, drops: 1 }),
+      '무릎이 해어진 바지': cl('jeans', '#4a6fb5', { hole: 1 }),
+      '단추가 떨어진 셔츠': cl('shirt', '#9fdcff', { lost: 1 }),
+      '제습제': { make: dehumid, slot: [-0.85, 0.1, 0.15] },
+      '방충제': { make: () => moth(false), stored: () => moth(true), slot: [0.95, 2.1, 0.08] },
+      '작아진 깨끗한 티셔츠': Object.assign(cl('tee', '#ffd24a', { w: 0.46, h: 0.52 }), {}),
+      '아빠의 큰 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 })
+    }
+  }];
+
+  /* ----- 3. 책상·책장 정리왕 ----- */
+  const studyRoom = scene => {
+    shell(scene, { floor: '#dcc39a', line: '#c4a777', wall: '#e3f1e0', wall2: '#eef7ec', base: '#8fbf8a', win: 5.2, rug: ['#ffe08a', '#fff3c4'] });
+    box(scene, 0.06, 1.1, 1.6, '#c98a55', -6.12, 2.1, -1.5); box(scene, 0.07, 0.9, 1.4, '#fff7e8', -6.11, 2.1, -1.5);
+  };
+  const bk = (c, th) => ({ make: () => book(c, th), up: () => bookUp(c, th) });
+  const st = (fn, L) => ({ make: fn, up: () => stand(fn(), L) });
+  SC.desk = [{
+    room: studyRoom, tip: '책, 공책, 프린트물을 주워서 알맞은 칸에 정리해요.',
+    places: {
+      book: { x: -4.2, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, build: g => F.bookStand(g, '#e8635a', '#c14f47'), slots: [[-0.6, 0.9, 0.05], [-0.32, 0.9, 0.05], [-0.04, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      note: { x: -1.9, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, build: g => F.bookStand(g, '#6c8cf5', '#4f6fd6'), slots: [[-0.6, 0.9, 0.05], [-0.36, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      file: { x: 0.6, z: -4.4, w: 2.0, d: 1.1, ly: 2.3, build: F.fileDesk, slots: [[-0.14, 1.03, -0.07], [0.12, 1.03, 0.07]], store: () => sheetUp() },
+      low: { x: 3.3, z: -4.45, w: 2.0, d: 1.0, ly: 3.1, build: F.lowShelf, slots: [[-0.45, 0.1, 0.12], [0.45, 0.1, 0.14]], grow: 1 }
+    },
+    look: {
+      '동화책': bk('#e8635a'), '과학 만화책': bk('#6dbb72'), '위인전': bk('#4a90d9'),
+      '수학 공책': { make: () => notebook('#8fd6ff'), up: () => bookUp('#8fd6ff', 0.08) },
+      '일기장': { make: () => notebook('#f27ba6', { band: 1 }), up: () => bookUp('#f27ba6', 0.08) },
+      '가정 통신문': { make: () => sheet('#e8974a') }, '수학 학습지': { make: () => sheet('#6c8cf5') },
+      '무거운 백과사전': { make: ency }, '가끔 쓰는 물감 세트': { make: paint }
+    }
+  }, {
+    room: studyRoom, tip: '쓰임이 같은 물건끼리 이름표 상자에 모아요. 날마다 쓰는 물건은 어디에 둘까요?', cheer: '책상이 말끔해졌어!',
+    places: {
+      pen: { x: -4.4, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#6c8cf5', '✏️'), slots: [[-0.35, 0.68, 0], [0.3, 0.68, 0.05]], store: it => it.look.up && it.look.up() },
+      art: { x: -2.3, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#f27ba6', '🖌️'), slots: [[-0.3, 0.68, 0], [0.38, 0.68, 0]], store: it => it.look.up && it.look.up() },
+      tool: { x: -0.2, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#e8974a', '✂️'), slots: [[-0.4, 0.68, 0], [0.05, 0.68, -0.1], [0.42, 0.68, 0.1]], store: it => it.look.up && it.look.up() },
+      hand: { x: 3.4, z: -4.2, w: 2.4, d: 1.3, ly: 2.6, build: F.handDesk, slots: [[-0.2, 1.28, 0.2], [0.7, 1.28, 0.1]] }
+    },
+    look: {
+      '연필': st(pencil, 0.86), '볼펜': st(pen, 0.86),
+      '크레파스': { make: crayons, grow: 0.8 }, '그림 붓': st(brush, 0.9),
+      '가위': st(scissors, 0.75), '자': st(ruler, 0.9), '집게(클립)': { make: clip },
+      '날마다 쓰는 알림장': { make: () => notebook('#ffd24a', { band: 1 }) },
+      '날마다 메는 책가방': { make: backpack, slot: [0.75, 1.28, 0.05] }
+    }
+  }];
+
+  /* ----- 4. 디지털 대청소: 태블릿 속 세상 ----- */
+  const APP = { '1년째 안 쓴 게임 앱': '#7c8794', '수학 문제 앱': '#6c8cf5', '영어 낱말 앱': '#4a90d9', '그림 그리기 앱': '#f27ba6', '음악 듣기 앱': '#8f6be8', '날씨 앱': '#3bb8a5', '기상 알람 앱': '#e8974a' };
+  const PHOTO = { '흔들려서 흐린 사진': '#b8c0c4', '똑같은 사진 여러 장': '#ffe3ea', '다 본 긴 동영상': '#33333d', '가족 여행 사진': '#9fdcff' };
+  const tabletLook = {};
+  MISSIONS.find(m => m.id === 'digital').rounds[0].items.forEach(o => { tabletLook[o.n] = { make: () => tile(o.e, APP[o.n] || PHOTO[o.n], !!PHOTO[o.n]), grow: 0.85 }; });
+  SC.digital = [{
+    view: { clear: '#141b33', ground: '#3d4f8a' }, bunnies: false, cheer: '태블릿이 가벼워졌어!',
+    tip: '여기는 태블릿 속! 저장 공간이 꽉 찼어요. 지울 것은 휴지통에, 비슷한 앱은 같은 폴더에 모아요.',
+    room(scene, ctx) {
+      box(scene, 12.4, 0.3, 10.4, '#243056', 0, -0.16, 0);
+      for (let i = -5; i <= 5; i += 1.25) { box(scene, 0.04, 0.004, 10.4, '#3d4f8a', i, 0, 0); if (Math.abs(i) < 4.9) box(scene, 12.4, 0.004, 0.04, '#3d4f8a', 0, 0, i); }
+      box(scene, 12.4, 3.4, 0.3, '#1b2444', 0, 1.7, -5.3); box(scene, 0.3, 3.4, 10.7, '#202a50', -6.3, 1.7, -0.15);
+      box(scene, 12.5, 0.16, 0.36, '#6cc5ff', 0, 3.42, -5.3); box(scene, 0.36, 0.16, 10.7, '#6cc5ff', -6.3, 3.42, -0.15);
+      box(scene, 5.2, 0.56, 0.1, '#0f1630', 3.2, 2.85, -5.1);
+      const fm = new T.MeshLambertMaterial({ color: '#e8635a' });
+      ctx.fill = box(scene, 5.0, 0.38, 0.12, fm, 3.2, 2.85, -5.08); ctx.del = 0;
+      const l = label('저장 공간', '#6cc5ff', null, 0.8); l.position.set(3.2, 3.2, -5.0); scene.add(l);
+    },
+    onPlace(ctx, it, zone) {
+      if (zone.id !== 'del') return;
+      ctx.del++; const s = Math.max(0.3, 1 - ctx.del * 0.17), f = ctx.fill;
+      f.scale.x = s; f.position.x = 3.2 - 5.0 * (1 - s) / 2; f.material.color.set(ctx.del >= 4 ? '#3bb8a5' : ctx.del >= 2 ? '#ffd24a' : '#e8974a');
+    },
+    places: {
+      del: { x: 4.9, z: 0.9, w: 1.3, d: 1.3, ly: 2.2, vanish: true, build: F.trashCan, slots: [[0, 0.8, 0]] },
+      study: { x: -4.4, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#6c8cf5', '#9db3ff'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
+      hobby: { x: -1.9, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#f27ba6', '#ffb1cc'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
+      life: { x: 0.6, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#3bb8a5', '#7fd9cb'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
+      keep: { x: 4.2, z: -4.3, w: 1.8, d: 1.0, ly: 2.2, grow: 0.85, build: F.album, slots: [[0.4, 0.84, 0.05]] }
+    },
+    look: tabletLook
+  }];
+
+  /* ----- 6. 분리배출 박사: 분리배출장 ----- */
+  const yard = scene => {
+    shell(scene, { floor: '#d3d7da', line: null, outdoor: true, rug: null });
+    box(scene, 12.4, 0.01, 0.12, '#ffffff', 0, 0.004, -3.2); box(scene, 4, 0.3, 3, '#a8dba0', 9, -0.16, -4);
+  };
+  const yardView = { clear: '#d8f1ff', ground: '#9aa3ad' };
+  SC.trash = [{
+    view: yardView, room: yard, tip: '여기는 분리배출장! 쓰레기를 주워서 알맞은 곳에 버려요. 손질이 필요한 것도 있어요.',
+    places: {
+      gen: { x: -3.6, z: -4.1, w: 1.9, d: 1.6, ly: 2.5, grow: 0.8, build: F.bag,
+        slots: [[-0.32, 0.98, 0.05], [0.32, 1.02, 0.1], [0, 1.02, -0.32], [0.02, 1.08, 0.36], [-0.2, 1.22, -0.05], [0.24, 1.28, -0.1]] },
+      food: { x: 0.5, z: -4.2, w: 1.4, d: 1.4, ly: 2.3, grow: 0.75, build: F.foodBin, slots: [[-0.16, 0.8, 0.02], [0.18, 0.9, 0.06]] },
+      spec: { x: 4.1, z: -4.2, w: 2.0, d: 1.2, ly: 2.5, grow: 0.85, build: F.special, slots: [[-0.5, 1.34, 0], [0.5, 1.34, 0]] }
+    },
+    look: {
+      '영수증': { make: receipt }, '달걀 껍데기': { make: eggshell }, '닭 뼈': { make: bone }, '조개껍데기': { make: seashell }, '복숭아 씨': { make: peachPit },
+      '바나나 껍질': { make: banana },
+      '남은 밥과 반찬': { make: () => riceBowl(true), after: () => riceBowl(false), verb: '꾹꾹 눌러 물기를 쏙 빼요!' },
+      '다 쓴 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '다 쓴 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
+      '깨진 거울': { make: () => mirror(false), after: () => mirror(true), verb: '다치지 않게 신문지로 꼭꼭 싸요!' }
+    }
+  }, {
+    view: yardView, room: yard, tip: '재활용품은 손질한 뒤 종류별로 나누어요. 주우면 손질부터 해요!', cheer: '분리배출 박사가 됐어!',
+    places: {
+      can: { x: BINS[0], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.8, build: g => bin(g, 1.7, 1.2, '#9aa3ad', '#6f7985', '🥫'), slots: [[-0.4, 0.78, 0], [0.1, 0.78, 0.1], [0.5, 0.78, -0.1]] },
+      paper: { x: BINS[1], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.7, build: g => bin(g, 1.7, 1.2, '#7c8794', '#5f6b7a', '📦'), slots: [[-0.35, 0.78, 0], [0.35, 0.8, 0.05], [0, 0.9, -0.05]] },
+      glass: { x: BINS[2], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.85, build: g => bin(g, 1.7, 1.2, '#f0a85c', '#c98236', '🍾'), slots: [[0, 0.78, 0]] },
+      pla: { x: BINS[3], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.85, build: g => bin(g, 1.7, 1.2, '#6aa9e6', '#3f7fc0', '🧴'), slots: [[0, 0.78, 0]] },
+      vinyl: { x: BINS[4], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.8, build: g => bin(g, 1.7, 1.2, '#a88cf0', '#7b5fd0', '🛍️'), slots: [[-0.35, 0.78, 0], [0.35, 0.8, 0.05]] }
+    },
+    look: {
+      '음료수 캔': { make: () => can(false), after: () => can(true), verb: '속을 비우고 꾹꾹 눌러 찌그러뜨려요!' },
+      '참치 캔': { make: () => tuna(false), after: () => tuna(true), verb: '쓱쓱 헹구고 뚜껑을 안에 넣어요!' },
+      '부탄가스 캔': { make: () => gasCan(false), after: () => gasCan(true), verb: '밖에서 꼭지를 눌러 가스를 빼요! (어른과 함께)' },
+      '우유갑': { make: () => carton(false), after: () => carton(true), verb: '헹군 뒤 펼쳐서 말려요!' },
+      '스프링 공책': { make: () => notebook('#6c8cf5', { spring: 1 }), after: () => notebook('#6c8cf5'), verb: '스프링을 살살 돌려 떼어 내요!' },
+      '테이프 붙은 택배 상자': { make: () => parcel(false), after: () => parcel(true), verb: '테이프와 주소 딱지를 떼고 납작하게 접어요!' },
+      '주스 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), verb: '뚜껑을 돌려 빼고 상표를 떼요!' },
+      '플라스틱 물병': { make: () => bottle('pet', false), after: () => bottle('pet', true), verb: '상표를 쭉 떼어 내요!' },
+      '과자 봉지': { make: snackBag }, '비닐봉지': { make: plasticBag }
+    }
+  }];
+
+  // 다른 화면(청소·방·결전)에서도 쓰는 모형
+  R3.models = { umbrella, foldedUmbrella, soccer, bear, puzzle, blanket, socks, emptyBox, lay, book, sheet, can, banana, tile, F, openBox, table, folded, hung, bookUp };
+})();
