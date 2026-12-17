@@ -278,6 +278,7 @@
       if (tool === 'broom') piles.forEach((q, i) => { if (!q.gone) q.g.position.y = Math.abs(Math.sin(time * 4 + i)) * 0.08; });
       if (breeze && Math.random() < dt * 5) V.burst(new T.Vector3(0.9 + Math.random() * 1.5, 1.6 + Math.random() * 1.0, -4.9), '#ffffff', 1, 0.2);
       const t = findNear(), lb = ended ? '🎉 청소 끝!' : t ? t.text : tool === 'broom' ? '먼지 뭉치를 눌러서 쓸어요' : tool === 'mop' ? '얼룩을 쓱쓱 문질러요' : tool === 'duster' ? '먼지를 톡톡 두드려요' : held ? '장난감 상자로 가요' : '할 일을 찾아 다가가요';
+      actBtn.style.display = t ? '' : 'none';
       if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
     };
 

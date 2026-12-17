@@ -277,3 +277,10 @@ h1,h2,h3,p,ul{margin:0}
 .panel.deco{overflow-y:auto}
 .portrait .dgrid{grid-template-columns:repeat(6,1fr)}
 .portrait .sw small{font-size:.7rem}
+.r3d-chips{position:absolute;left:0;top:0;right:0;bottom:0;z-index:4;pointer-events:none;overflow:hidden}
+.r3d-chip{position:absolute;transform:translate(-50%,-50%);min-width:5.6rem;min-height:5.6rem;padding:.3rem .5rem;border-radius:1.2rem;background:#fff;border:.25rem solid #e8974a;box-shadow:0 .35rem 0 #c9772e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;transition:opacity .25s,scale .25s;animation:chipWiggle 1.2s ease-in-out infinite}
+.r3d-chip b{font-size:2.4rem;line-height:1}
+.r3d-chip small{font-size:1rem;font-weight:800;color:#6b4a2b}
+.r3d-chip.drag{animation:none;cursor:grabbing;scale:1.15;box-shadow:0 .6rem 0 #c9772e;z-index:5}
+.r3d-chip.gone{opacity:0;scale:.2;pointer-events:none;animation:none}
+@keyframes chipWiggle{0%,100%{rotate:-4deg}50%{rotate:4deg}}

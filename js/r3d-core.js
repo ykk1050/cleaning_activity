@@ -324,6 +324,7 @@ const R3 = (() => {
 
   const VIEW_HTML = '<div class="r3d-view" id="view"></div>';
   const PLAY_HTML = `<div class="r3d-bubble hide" id="bubble"></div><div class="r3d-tag hide" id="tag"></div>
+    <div class="r3d-chips" id="prepChips"></div>
     <div class="r3d-prep hide" id="prep"><p id="prepText"></p><div class="r3d-bar"><i id="prepBar"></i></div></div>
     <div class="r3d-stick" id="stick"><i id="knob"></i></div>
     <button class="btn big r3d-act" id="act" disabled>물건에 다가가요</button>`;
@@ -399,29 +400,84 @@ const R3 = (() => {
       if (!it.ready) beginPrep(it);
       else setTip('', `「${it.name}」${eul(it.name)} 들었어요. 어디에 두어야 할까요?`);
     }
+    /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 · pull 끌어서 떼기 · drop 끌어다 놓기) ----- */
+    const GICON = { wipe: '🧽', shake: '↔️', tap: '👆', hold: '🤏', pull: '👉', drop: '📰' };
+    const GHINT = { wipe: '손가락으로 물건 위를 쓱쓱 문질러요', shake: '손가락을 좌우로 크게 흔들어요', tap: '물건을 톡톡 여러 번 눌러요', hold: '물건을 꾹 누르고 있어요', pull: '붙어 있는 것을 끌어서 떼어 내요', drop: '끌어다 물건 위에 놓아요' };
+    const minDim = () => Math.min(V.W, V.H);
+    const itemPx = () => V.px(held.g.position.clone().setY(held.g.position.y + 0.35));
+    const inItem = (e, k = 1) => { const c = itemPx(), r = V.holder.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - c.x, e.clientY - r.top - c.y) < minDim() * 0.26 * k; };
     function beginPrep(it) {
-      prep = { it, v: 0 }; W.frozen = true; W.move.x = W.move.y = 0;
+      const g = it.look.gest || { t: 'wipe' };
+      prep = { it, v: 0, g, chips: [], holding: false, ref: 0, dir: 0, tilt: 0 };
+      W.frozen = true; W.move.x = W.move.y = 0;
       V.focus = { pos: () => me.g.position.clone().setY(1.6), k: 0.42 };
-      $('#prep').classList.remove('hide'); $('#prepText').textContent = '✋ ' + (it.look.verb || '손가락으로 쓱쓱 문질러요!'); $('#prepBar').style.width = '0%';
-      setTip('', `손질 먼저! 「${it.o.prep.label}」`);
+      $('#prep').classList.remove('hide'); $('#prepText').textContent = (GICON[g.t] || '✋') + ' ' + (it.look.verb || GHINT[g.t]); $('#prepBar').style.width = '0%';
+      const box = $('#prepChips'); box.innerHTML = '';
+      (g.chips || []).forEach((c, i, arr) => {
+        const el = document.createElement('div'); el.className = 'r3d-chip'; el.innerHTML = `<b>${c.e}</b><small>${c.l}</small>`;
+        const ch = { el, i, n: arr.length, done: false, drag: null };
+        el.addEventListener('pointerdown', e => { if (ch.done) return; e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } ch.drag = { x: e.clientX, y: e.clientY }; el.classList.add('drag'); SFX.tap(); });
+        el.addEventListener('pointermove', e => {
+          if (!ch.drag || ch.done) return; ch.drag = { x: e.clientX, y: e.clientY };
+          const c0 = itemPx(), r = V.holder.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - c0.x, e.clientY - r.top - c0.y);
+          if (g.t === 'pull' ? d > minDim() * 0.34 : d < minDim() * 0.13) chipDone(ch);
+        });
+        ['pointerup', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { ch.drag = null; el.classList.remove('drag'); }));
+        prep.chips.push(ch); box.appendChild(el);
+      });
+      setTip('', `손질 먼저! 「${it.o.prep.label}」 — ${GHINT[g.t]}`);
+    }
+    function chipDone(ch) {
+      if (ch.done || !prep) return;
+      ch.done = true; ch.drag = null; ch.el.classList.remove('drag'); ch.el.classList.add('gone');
+      SFX.tone(520 + ch.i * 140, 0.08, 'triangle', 0.1); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#ffd24a', 8);
+      if (prep.g.t === 'drop') { // 신문지가 한 장씩 덮여요
+        const n = prep.chips.filter(c => c.done).length, sh = new T.Mesh(new T.BoxGeometry(0.92, 0.03, 0.72), new T.MeshLambertMaterial({ color: n % 2 ? '#e4dec9' : '#f1ecdc' }));
+        sh.position.set((n - 2) * 0.03, 0.08 + n * 0.035, 0); sh.rotation.y = (n - 2) * 0.22; prep.it.model.add(sh);
+      }
+      addPrep(1 / ch.n);
     }
     function addPrep(amount) {
       if (!prep) return;
       prep.v = Math.min(1, prep.v + amount);
       $('#prepBar').style.width = (prep.v * 100) + '%';
-      const it = prep.it;
-      it.model.rotation.z = Math.sin(prep.v * 40) * 0.3;
-      if (Math.random() < amount * 14) { SFX.tone(400 + prep.v * 500, 0.05, 'triangle', 0.08); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#bfe9ff', 2); }
-      if (prep.v >= 1) donePrep();
+      const it = prep.it, t = prep.g.t;
+      if (t === 'wipe') it.model.rotation.z = Math.sin(prep.v * 40) * 0.3;
+      if (t === 'tap') { it.model.scale.y = 1 - 0.55 * prep.v; it.model.scale.x = it.model.scale.z = 1 + 0.18 * prep.v; }
+      if (t === 'wipe' && Math.random() < amount * 14) { SFX.tone(400 + prep.v * 500, 0.05, 'triangle', 0.08); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#bfe9ff', 2); }
+      if (prep.v >= 0.999) donePrep();
     }
     function donePrep() {
       const it = prep.it; prep = null; W.frozen = false; V.focus = null;
-      $('#prep').classList.add('hide');
+      $('#prep').classList.add('hide'); $('#prepChips').innerHTML = '';
+      it.model.scale.set(1, 1, 1); it.model.rotation.z = 0;
       it.ready = true; it.name = it.o.prep.n || it.o.n; tag.textContent = it.name;
       if (it.look.after) { const next = it.look.after(); it.g.remove(it.model); it.model = next; it.g.add(next); }
       SFX.prep(); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#ffd24a', 18);
       setTip('ok', '👍 ' + it.o.prep.done + ' 이제 알맞은 곳에 놓아요.');
     }
+    function prepDown(e) {
+      const g = prep.g.t;
+      if (g === 'wipe') { lastPrep = inItem(e) ? { x: e.clientX, y: e.clientY } : null; if (!lastPrep) V.say('물건 위를 문질러요!', 1.2); }
+      else if (g === 'shake') { lastPrep = { x: e.clientX, y: e.clientY }; prep.ref = e.clientX; prep.dir = 0; }
+      else if (g === 'tap') { if (inItem(e, 1.2)) { SFX.tone(300 + prep.v * 400, 0.06, 'square', 0.08); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#bfe9ff', 3); addPrep(1 / (prep.g.n || 5)); } else V.say('물건을 눌러요!', 1.2); }
+      else if (g === 'hold') { if (inItem(e, 1.2)) prep.holding = true; else V.say('물건을 꾹 눌러요!', 1.2); }
+    }
+    function prepMove(e) {
+      if (!prep) return; const g = prep.g.t;
+      if (g === 'wipe' && lastPrep && inItem(e)) {
+        const d = Math.hypot(e.clientX - lastPrep.x, e.clientY - lastPrep.y); lastPrep = { x: e.clientX, y: e.clientY };
+        addPrep(d / (minDim() * 2.6));
+      } else if (g === 'shake' && lastPrep) {
+        const amp = minDim() * 0.07, x = e.clientX;
+        prep.tilt = Math.max(-0.7, Math.min(0.7, (x - lastPrep.x) / minDim() * 6 + prep.tilt * 0.6));
+        if (prep.dir === 0) { if (Math.abs(x - prep.ref) > amp) { prep.dir = Math.sign(x - prep.ref); prep.ref = x; } }
+        else if (prep.dir > 0) { if (x > prep.ref) prep.ref = x; else if (prep.ref - x > amp) { prep.dir = -1; prep.ref = x; SFX.tone(380, 0.05, 'triangle', 0.08); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#bfe9ff', 3); addPrep(1 / (prep.g.n || 8)); } }
+        else { if (x < prep.ref) prep.ref = x; else if (x - prep.ref > amp) { prep.dir = 1; prep.ref = x; SFX.tone(440, 0.05, 'triangle', 0.08); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#bfe9ff', 3); addPrep(1 / (prep.g.n || 8)); } }
+        lastPrep = { x, y: e.clientY };
+      }
+    }
+    function prepUp() { lastPrep = null; if (prep) prep.holding = false; }
     function place(zone) {
       const it = held; if (!it || prep) return;
       if (zone.id !== it.o.to) {
@@ -468,7 +524,7 @@ const R3 = (() => {
     }
     function act() {
       if (ended) return;
-      if (prep) return addPrep(0.12);
+      if (prep) return;
       const t = findNear(); if (!t) return;
       if (t.kind === 'item') pickUp(t); else place(t);
     }
@@ -479,7 +535,7 @@ const R3 = (() => {
     const view = V.holder; let lastPrep = null;
     view.addEventListener('pointerdown', e => {
       if (ended) return;
-      if (prep) { lastPrep = { x: e.clientX, y: e.clientY }; addPrep(0.04); return; }
+      if (prep) { prepDown(e); return; }
       const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held) : true);
       const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && held) || null;
       if (t && t.kind === 'bunny') return popBunny(t);
@@ -493,17 +549,24 @@ const R3 = (() => {
       const p = V.floorPoint();
       if (p) W.goTo(p.x, p.z);
     });
-    view.addEventListener('pointermove', e => {
-      if (!prep || !lastPrep) return;
-      const d = Math.hypot(e.clientX - lastPrep.x, e.clientY - lastPrep.y);
-      lastPrep = { x: e.clientX, y: e.clientY };
-      addPrep(d / (Math.min(window.innerWidth, window.innerHeight) * 2.6));
-    });
-    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, () => { lastPrep = null; }));
+    view.addEventListener('pointermove', prepMove);
+    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, prepUp));
 
     V.onStep = dt => {
       const time = V.time;
       W.update(dt);
+      if (prep) {
+        const g = prep.g.t, c0 = itemPx();
+        const nowT = performance.now(), real = Math.min(0.25, (nowT - (prep.lastT || nowT)) / 1000); prep.lastT = nowT;
+        if (g === 'hold' && prep.holding) { addPrep(real / (prep.g.sec || 2.2)); if (prep && Math.random() < dt * 8) V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.6), '#dfe6ea', 2, 0.5); }
+        if (prep && g === 'shake') { prep.it.model.rotation.z = prep.tilt; prep.tilt *= 0.9; }
+        if (prep) prep.chips.forEach(ch => {
+          if (ch.done || ch.drag) { if (ch.drag) { const r = V.holder.getBoundingClientRect(); ch.el.style.left = (ch.drag.x - r.left) + 'px'; ch.el.style.top = (ch.drag.y - r.top) + 'px'; } return; }
+          const R = minDim(), ang = (ch.i + 0.5) / ch.n * Math.PI - Math.PI / 2 + (prep.g.t === 'drop' ? 0 : 0.3);
+          const rr = prep.g.t === 'drop' ? R * 0.34 : R * 0.15;
+          ch.el.style.left = (c0.x + Math.cos(ang) * rr * (prep.g.t === 'drop' ? 1.3 : 1)) + 'px'; ch.el.style.top = (c0.y + Math.sin(ang) * rr + (prep.g.t === 'drop' ? R * 0.1 : R * 0.04)) + 'px';
+        });
+      }
       if (held) {
         held.g.position.set(me.g.position.x, me.body.position.y * 1.2 + 2.45, me.g.position.z);
         if (!prep) held.model.rotation.z = Math.sin(time * 3) * 0.08;
@@ -521,8 +584,9 @@ const R3 = (() => {
       });
       if (S.step) S.step(ctx, dt);
       const t = prep || ended ? null : findNear();
-      const lb = prep ? '✋ 화면을 문질러요' : ended ? '🎉 정리 끝!' : t ? (t.kind === 'item' ? `✋ 줍기: ${t.name}` : `📥 놓기: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
-      if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t && !prep; }
+      const lb = prep ? '' : ended ? '' : t ? (t.kind === 'item' ? `✋ 줍기: ${t.name}` : `📥 놓기: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
+      actBtn.style.display = t ? '' : 'none';
+      if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
     };
 
     // 점검 봇용 손잡이
@@ -530,6 +594,7 @@ const R3 = (() => {
       kind: 'sort', items, zones, me,
       take(i) { if (!held && !items[i].done) { me.g.position.set(items[i].g.position.x, 0, items[i].g.position.z); pickUp(items[i]); } },
       scrub() { while (prep) addPrep(0.2); },
+      prepInfo() { if (!prep) return null; const c = itemPx(), r = V.holder.getBoundingClientRect(); return { t: prep.g.t, x: r.left + c.x, y: r.top + c.y, v: prep.v, n: prep.chips.length, min: minDim() }; },
       put(id) { place(zones.find(q => q.id === id)); },
       get held() { return held; }, get left() { return left; }
     };
