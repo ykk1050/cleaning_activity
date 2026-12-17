@@ -28,6 +28,14 @@ window.gestureTest = async function () {
       ev(view, 'pointerup', c.x, c.y);
     } else if (t === 'tap') {
       for (let k = 0; k < 12 && d.prepInfo(); k++) { ev(view, 'pointerdown', c.x, c.y); ev(view, 'pointerup', c.x, c.y); await sleep(60); }
+    } else if (t === 'press') {
+      ev(view, 'pointerdown', c.x, c.y);
+      await sleep(700); const mid = d.prepInfo();
+      ev(view, 'pointerup', c.x, c.y); await sleep(700); const back = d.prepInfo();
+      out.push('  (누르는 중 ' + Math.round((mid ? mid.v : 1) * 100) + '% → 떼고 0.7초 뒤 ' + Math.round((back ? back.v : 1) * 100) + '%)');
+      ev(view, 'pointerdown', c.x, c.y);
+      for (let k = 0; k < 60 && d.prepInfo(); k++) await sleep(100);
+      ev(view, 'pointerup', c.x, c.y);
     } else if (t === 'hold') {
       ev(view, 'pointerdown', c.x, c.y);
       for (let k = 0; k < 60 && d.prepInfo(); k++) await sleep(100);

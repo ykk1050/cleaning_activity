@@ -652,7 +652,7 @@
     box(scene, 0.06, 2.0, 1.1, '#c98a55', -6.12, 1.5, 1.2); box(scene, 0.07, 1.8, 0.9, '#d8f1ff', -6.11, 1.5, 1.2);
   };
   SC.closet = [{
-    room: scene => { closetRoom(scene); const sun = emojiSprite('☀️', 1.0); sun.position.set(-5.7, 3.1, 1.2); scene.add(sun); }, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
+    room: scene => { closetRoom(scene); const sun = emojiSprite(R3.season === 'winter' ? '❄️' : '☀️', 1.0); sun.position.set(-5.7, 3.1, 1.2); scene.add(sun); }, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
     places: {
       top: { x: -4.7, z: -4.4, w: 2.0, d: 1.1, ly: 2.85, grow: 0.9, build: g => { F.wardrobe(g, 2.0, 1.7); openBox(g, 1.84, 0.5, 0.98, '#3bb8a5', 1.7); },
         slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], store: it => (it.look.g ? folded(it.look.c) : null) },
@@ -811,7 +811,7 @@
       vinyl: { x: BINS[4], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.8, build: g => bin(g, 1.7, 1.2, '#a88cf0', '#7b5fd0', '🛍️'), slots: [[-0.35, 0.78, 0], [0.35, 0.8, 0.05]] }
     },
     look: {
-      '음료수 캔': { make: () => can(false), after: () => can(true), gest: { t: 'tap', n: 5 }, verb: '속을 비우고 톡톡 눌러 찌그러뜨려요!' },
+      '음료수 캔': { make: () => can(false), after: () => can(true), gest: { t: 'press', sec: 1.8 }, verb: '속을 비우고 꾹 눌러 찌그러뜨려요!' },
       '참치 캔': { make: () => tuna(false), after: () => tuna(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
       '부탄가스 캔': { make: () => gasCan(false), after: () => gasCan(true), gest: { t: 'hold', sec: 2.4 }, verb: '꼭지를 꾹 누르고 있어서 가스를 빼요! (어른과 함께)' },
       '우유갑': { make: () => carton(false), after: () => carton(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
@@ -820,7 +820,7 @@
       '주스 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), gest: { t: 'pull', chips: [{ e: '🔩', l: '뚜껑' }, { e: '🏷️', l: '상표' }] }, verb: '뚜껑과 상표를 끌어서 떼어 내요!' },
       '플라스틱 물병': { make: () => bottle('pet', false), after: () => bottle('pet', true), gest: { t: 'pull', chips: [{ e: '🏷️', l: '상표' }] }, verb: '상표를 끌어서 쭉 떼어 내요!' },
       '과자 봉지': { make: snackBag }, '비닐봉지': { make: plasticBag },
-      '콜라 캔': { make: () => can(false), after: () => can(true), gest: { t: 'tap', n: 5 }, verb: '속을 비우고 톡톡 눌러 찌그러뜨려요!' },
+      '콜라 캔': { make: () => can(false), after: () => can(true), gest: { t: 'press', sec: 1.8 }, verb: '속을 비우고 꾹 눌러 찌그러뜨려요!' },
       '두유 팩': { make: () => carton(false), after: () => carton(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
       '신발 택배 상자': { make: () => parcel(false), after: () => parcel(true), gest: { t: 'pull', chips: [{ e: '📼', l: '테이프' }, { e: '🏷️', l: '주소 딱지' }] }, verb: '테이프와 주소 딱지를 끌어서 떼어 내요!' },
       '잼 유리병': { make: () => jar(false), after: () => jar(true), gest: { t: 'pull', chips: [{ e: '🔩', l: '뚜껑' }, { e: '🏷️', l: '상표' }] }, verb: '뚜껑과 상표를 끌어서 떼어 내요!' },

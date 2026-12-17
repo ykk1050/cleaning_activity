@@ -284,5 +284,5 @@ h1,h2,h3,p,ul{margin:0}
 .r3d-chip.drag{animation:none;cursor:grabbing;scale:1.15;box-shadow:0 .6rem 0 #c9772e;z-index:5}
 .r3d-chip.gone{opacity:0;scale:.2;pointer-events:none;animation:none}
 @keyframes chipWiggle{0%,100%{rotate:-4deg}50%{rotate:4deg}}
-.season-badge{position:absolute;z-index:3;left:1rem;top:5.4rem;padding:.4rem 1.1rem;border-radius:2rem;font-size:1.5rem;font-weight:800;background:#fff3d6;border:.25rem solid #e8974a;color:#8a4b12;box-shadow:0 .3rem 0 #c9772e;pointer-events:none}
+.season-badge{position:absolute;z-index:3;left:1rem;top:7.4rem;padding:.4rem 1.1rem;border-radius:2rem;font-size:1.5rem;font-weight:800;background:#fff3d6;border:.25rem solid #e8974a;color:#8a4b12;box-shadow:0 .3rem 0 #c9772e;pointer-events:none}
 .season-badge b{font-size:1.8rem}

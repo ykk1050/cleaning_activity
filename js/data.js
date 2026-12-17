@@ -62,7 +62,7 @@ const MISSIONS = [
       '알맞게 세탁하고, 해어진 옷은 수선하고, 가진 옷은 다양한 방법으로 활용해요.'
     ],
     rounds: [{
-      name: '1단계 · 지금은 여름!', season: 'summer',
+      name: '1단계 · 지금은 여름!', seasonal: true, season: 'summer',
       guide: '지금은 무더운 여름이에요. 지금 입는 옷은 손이 닿기 쉬운 곳에, 계절이 지난 옷은 위쪽에 넣어요.',
       zones: [
         { id: 'top', e: '🗄️', name: '위쪽 보관함', desc: '계절이 지난 옷 (겨울 옷)', c: '#3bb8a5' },
@@ -71,9 +71,9 @@ const MISSIONS = [
         { id: 'box', e: '🧦', name: '칸막이 상자', desc: '속옷이나 양말', c: '#f27ba6' }
       ],
       items: [
-        { e: '🧥', n: '두꺼운 겨울 패딩', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 옷이에요', tip: '계절이 지난 옷은 옷장의 위쪽이나 보관함에 보관해요.' },
-        { e: '🧣', n: '털목도리', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 물건이에요', tip: '겨울 물건은 여름 동안 위쪽 보관함에서 쉬어요.' },
-        { e: '🧤', n: '털장갑', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 물건이에요', tip: '계절이 지난 옷은 위쪽에 두어 자리를 아껴요.' },
+        { e: '🧥', n: '두꺼운 겨울 패딩', w: 'hang', wh: '겉옷이에요. 지금 입으니 손이 닿기 쉬운 옷걸이에!', wt: '겉옷은 옷걸이에 걸어 보관해요. 겨울에는 자주 입으니 손이 닿기 쉬운 곳이에요.', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 옷이에요', tip: '계절이 지난 옷은 옷장의 위쪽이나 보관함에 보관해요.' },
+        { e: '🧣', n: '털목도리', w: 'fold', wh: '지금은 겨울! 자주 쓰니 꺼내기 쉬운 선반에!', wt: '겨울에 자주 쓰는 물건은 손이 닿기 쉬운 곳에 개어 두어요.', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 물건이에요', tip: '겨울 물건은 여름 동안 위쪽 보관함에서 쉬어요.' },
+        { e: '🧤', n: '털장갑', w: 'fold', wh: '지금은 겨울! 자주 쓰니 꺼내기 쉬운 선반에!', wt: '겨울에 자주 쓰는 물건은 손이 닿기 쉬운 곳에 두어요.', season: 'winter', to: 'top', hint: '지금은 여름! 계절이 지난 물건이에요', tip: '계절이 지난 옷은 위쪽에 두어 자리를 아껴요.' },
         { e: '🧥', n: '얇은 여름 겉옷', season: 'summer', to: 'hang', hint: '겉옷이에요. 모양이 변하지 않게 해야 해요', tip: '겉옷은 옷걸이에 걸어 보관해요. 지금 자주 입으니 손이 닿기 쉬운 곳이에요.' },
         { e: '👗', n: '하늘하늘 원피스', season: 'summer', to: 'hang', hint: '구김이 쉽게 생기는 옷이에요', tip: '구김이 쉽게 생기는 옷은 옷걸이에 걸어 보관해요.' },
         { e: '👔', n: '구김 잘 가는 셔츠', season: 'summer', to: 'hang', hint: '구김이 쉽게 생기는 옷이에요', tip: '구김이 쉽게 생기는 셔츠는 옷걸이에 걸어 보관해요.' },
@@ -356,7 +356,7 @@ R('room', 0).extra = [
   X('키친타월 심', '🧻', 'make', '다 쓴 휴지 심', '다 쓴 심도 만들기 재료로 다시 쓸 수 있어요.')
 ];
 R('closet', 0).extra = [
-  X('두꺼운 털 점퍼', '🧥', 'top', '두꺼운 겨울 패딩', '계절이 지난 옷은 옷장의 위쪽이나 보관함에 보관해요.', { season: 'winter' }),
+  X('두꺼운 털 점퍼', '🧥', 'top', '두꺼운 겨울 패딩', '계절이 지난 옷은 옷장의 위쪽이나 보관함에 보관해요.', { season: 'winter', w: 'hang', wh: '겉옷이에요. 지금 입으니 손이 닿기 쉬운 옷걸이에!', wt: '겉옷은 옷걸이에 걸어 보관해요. 겨울에는 자주 입으니 손이 닿기 쉬운 곳이에요.' }),
   X('얇은 바람막이', '🧥', 'hang', '얇은 여름 겉옷', '겉옷은 옷걸이에 걸어 보관해요. 지금 자주 입으니 손이 닿기 쉬운 곳이에요.', { season: 'summer' }),
   X('구김 잘 가는 블라우스', '👚', 'hang', '하늘하늘 원피스', '구김이 쉽게 생기는 옷은 옷걸이에 걸어 보관해요.', { season: 'summer' }),
   X('초록 면 티셔츠', '👕', 'fold', '면 티셔츠', '구김이 덜 가는 옷은 잘 개어 보관해요.', { season: 'summer' }),
@@ -407,6 +407,26 @@ R('trash', 1).extra = [
   X('라면 봉지', '🍜', 'vinyl', '과자 봉지', '비닐은 날리지 않게 봉투에 담아 버려요.'),
   X('빵 봉지', '🍞', 'vinyl', '비닐봉지', '비닐은 한데 모아 봉투에 담아 버려요.')
 ];
+
+/* 계절이 있는 판(seasonal)은 판마다 여름·겨울을 무작위로 정해요.
+   지금 계절의 옷은 종류에 맞게 손이 닿기 쉬운 곳(w)에, 계절이 지난 옷은 위쪽 보관함에 둬요. */
+const SEASON_NAME = { summer: '여름', winter: '겨울' };
+function resolveRound(r) {
+  if (!r.seasonal) return r;
+  const s = Math.random() < 0.5 ? 'summer' : 'winter', old = s === 'summer' ? 'winter' : 'summer';
+  const f = o => {
+    if (!o.season) return o;
+    if (o.season === old) return Object.assign({}, o, { to: 'top', hint: '지금은 ' + SEASON_NAME[s] + '! 계절이 지난 옷이에요', tip: '계절이 지난 옷은 옷장의 위쪽이나 보관함에 보관해요. ' + SEASON_NAME[old] + ' 옷은 ' + SEASON_NAME[s] + ' 동안 쉬어요.' });
+    if (s === 'winter' && o.w) return Object.assign({}, o, { to: o.w, hint: o.wh, tip: o.wt });
+    return o;
+  };
+  const zones = r.zones.map(z => z.id === 'top' ? Object.assign({}, z, { desc: '계절이 지난 옷 (' + SEASON_NAME[old] + ' 옷)' }) : z);
+  return Object.assign({}, r, {
+    season: s, zones, items: r.items.map(f), extra: (r.extra || []).map(f),
+    name: '1단계 · 지금은 ' + SEASON_NAME[s] + '!',
+    guide: '지금은 ' + (s === 'summer' ? '무더운 여름' : '추운 겨울') + '이에요. 지금 입는 옷은 손이 닿기 쉬운 곳에, 계절이 지난 옷은 위쪽에 넣어요.'
+  });
+}
 
 /* 한 판에 나올 물건을 뽑아요: 기본 물건마다 자기 자리에 기본 또는 여분 한 개 (개수·칸은 그대로) */
 function drawItems(r) {

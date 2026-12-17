@@ -332,14 +332,15 @@ const R3 = (() => {
   const eul = n => { const c = n.charCodeAt(n.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? '을' : '를') : '을(를)'; };
 
   /* ---------- 정리 미션: 줍기 → (손질) → 알맞은 곳에 놓기 ---------- */
-  const SEASON = { summer: { e: '☀️', n: '여름', c: '#e8974a' }, winter: { e: '❄️', n: '겨울 옷', c: '#4a90d9' } };
+  const SEASON = { summer: { e: '☀️', n: '여름', c: '#e8974a' }, winter: { e: '❄️', n: '겨울', c: '#4a90d9' } };
   function sortStart(m) {
     const st = { m, ri: 0, score: 0, combo: 0, maxCombo: 0, mistakes: 0 };
     cur = { m, st };
     sortRound(st);
   }
   function sortRound(st) {
-    const m = st.m, r = m.rounds[st.ri], S = R3.SCENES[m.id][st.ri];
+    const m = st.m, r = resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
+    R3.season = r.season;
     screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
@@ -381,7 +382,7 @@ const R3 = (() => {
     const actBtn = $('#act'), tag = $('#tag');
     const leftText = () => `남은 물건 ${left}`;
     updHud(st, leftText());
-    setTip('', S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
+    setTip('', r.seasonal ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     V.anchor = () => me.g.position.clone().setY(held ? 4.3 : 2.8);
 
@@ -403,7 +404,7 @@ const R3 = (() => {
     }
     /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 · pull 끌어서 떼기 · drop 끌어다 놓기) ----- */
     const GICON = { wipe: '🧽', shake: '↔️', tap: '👆', hold: '🤏', pull: '👉', drop: '📰' };
-    const GHINT = { wipe: '손가락으로 물건 위를 쓱쓱 문질러요', shake: '손가락을 좌우로 크게 흔들어요', tap: '물건을 톡톡 여러 번 눌러요', hold: '물건을 꾹 누르고 있어요', pull: '붙어 있는 것을 끌어서 떼어 내요', drop: '끌어다 물건 위에 놓아요' };
+    const GHINT = { wipe: '손가락으로 물건 위를 쓱쓱 문질러요', shake: '손가락을 좌우로 크게 흔들어요', tap: '물건을 톡톡 여러 번 눌러요', hold: '물건을 꾹 누르고 있어요', press: '손가락으로 물건을 꾹 눌러 납작하게 만들어요 (떼면 다시 부풀어요)', pull: '붙어 있는 것을 끌어서 떼어 내요', drop: '끌어다 물건 위에 놓아요' };
     const minDim = () => Math.min(V.W, V.H);
     const itemPx = () => V.px(held.g.position.clone().setY(held.g.position.y + 0.35));
     const inItem = (e, k = 1) => { const c = itemPx(), r = V.holder.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - c.x, e.clientY - r.top - c.y) < minDim() * 0.26 * k; };
@@ -440,10 +441,11 @@ const R3 = (() => {
     }
     function addPrep(amount) {
       if (!prep) return;
-      prep.v = Math.min(1, prep.v + amount);
+      prep.v = Math.max(0, Math.min(1, prep.v + amount));
       $('#prepBar').style.width = (prep.v * 100) + '%';
       const it = prep.it, t = prep.g.t;
       if (t === 'wipe') it.model.rotation.z = Math.sin(prep.v * 40) * 0.3;
+      if (t === 'press') { it.model.scale.y = 1 - 0.62 * prep.v; it.model.scale.x = it.model.scale.z = 1 + 0.25 * prep.v; }
       if (t === 'tap') { it.model.scale.y = 1 - 0.55 * prep.v; it.model.scale.x = it.model.scale.z = 1 + 0.18 * prep.v; }
       if (t === 'wipe' && Math.random() < amount * 14) { SFX.tone(400 + prep.v * 500, 0.05, 'triangle', 0.08); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#bfe9ff', 2); }
       if (prep.v >= 0.999) donePrep();
@@ -462,7 +464,7 @@ const R3 = (() => {
       if (g === 'wipe') { lastPrep = inItem(e) ? { x: e.clientX, y: e.clientY } : null; if (!lastPrep) V.say('물건 위를 문질러요!', 1.2); }
       else if (g === 'shake') { lastPrep = { x: e.clientX, y: e.clientY }; prep.ref = e.clientX; prep.dir = 0; }
       else if (g === 'tap') { if (inItem(e, 1.2)) { SFX.tone(300 + prep.v * 400, 0.06, 'square', 0.08); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#bfe9ff', 3); addPrep(1 / (prep.g.n || 5)); } else V.say('물건을 눌러요!', 1.2); }
-      else if (g === 'hold') { if (inItem(e, 1.2)) prep.holding = true; else V.say('물건을 꾹 눌러요!', 1.2); }
+      else if (g === 'hold' || g === 'press') { if (inItem(e, 1.2)) prep.holding = true; else V.say('물건을 꾹 눌러요!', 1.2); }
     }
     function prepMove(e) {
       if (!prep) return; const g = prep.g.t;
@@ -559,6 +561,10 @@ const R3 = (() => {
       if (prep) {
         const g = prep.g.t, c0 = itemPx();
         const nowT = performance.now(), real = Math.min(0.25, (nowT - (prep.lastT || nowT)) / 1000); prep.lastT = nowT;
+        if (g === 'press') {
+          if (prep.holding) { addPrep(real / (prep.g.sec || 1.8)); if (prep && Math.random() < dt * 6) { SFX.tone(260 + prep.v * 300, 0.05, 'square', 0.06); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#dfe6ea', 2, 0.5); } }
+          else if (prep.v > 0) addPrep(-real * 0.6 / (prep.g.sec || 1.8));
+        }
         if (g === 'hold' && prep.holding) { addPrep(real / (prep.g.sec || 2.2)); if (prep && Math.random() < dt * 8) V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.6), '#dfe6ea', 2, 0.5); }
         if (prep && g === 'shake') { prep.it.model.rotation.z = prep.tilt; prep.tilt *= 0.9; }
         if (prep) prep.chips.forEach(ch => {
