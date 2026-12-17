@@ -341,7 +341,7 @@ const R3 = (() => {
   function sortRound(st) {
     const m = st.m, r = resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
     R3.season = r.season;
-    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">📅 오늘은 <b>${r.today}</b></div>` : ''));
+    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);

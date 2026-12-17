@@ -25,7 +25,7 @@ const MISSIONS = [
       '버리려던 물건도 다시 쓰면 환경을 지킬 수 있어요.'
     ],
     rounds: [{
-      name: '방바닥 구출 작전',
+      name: '방바닥 구출 작전', weather: true,
       guide: '물건을 끌어서 알맞은 자리에 놓아요. 「👆 톡톡」이 붙은 물건은 먼저 눌러서 손질해요!',
       zones: [
         { id: 'umb', e: '🌂', name: '우산꽂이', desc: '잘 말린 우산', c: '#6c8cf5' },
@@ -420,6 +420,15 @@ R('trash', 1).extra = [
 const SEASON_NAME = { summer: '여름', winter: '겨울' };
 const SUBJECTS = [{ box: 'pen', n: '국어·수학 시간' }, { box: 'art', n: '미술 시간' }, { box: 'tool', n: '만들기 시간' }];
 function resolveRound(r) {
+  if (r.weather) { // 오늘 날씨: 맑은 날엔 우산이 말라 있어서 손질 없이 바로 우산꽂이로
+    const rain = Math.random() < 0.5;
+    const f = o => rain || o.to !== 'umb' ? o : { e: '☂️', n: '마른 접이우산', to: 'umb', alt: o.alt, hint: '이미 마른 우산이에요. 우산꽂이에 꽂아요', tip: '마른 우산은 접어서 우산꽂이에 꽂아요. 젖은 우산만 말려서 보관해요.' };
+    return Object.assign({}, r, {
+      today: rain ? '비 오는 날' : '맑은 날', todayE: rain ? '🌧️' : '☀️',
+      items: r.items.map(f), extra: (r.extra || []).map(f),
+      guide: (rain ? '오늘은 비가 와요. 젖은 물건은 손질해서 알맞은 곳에 두어요. ' : '오늘은 맑아요. 이미 마른 물건은 손질 없이 바로 제자리에! ') + '물건을 끌어서 알맞은 자리에 놓아요.'
+    });
+  }
   if (r.daily) { // 오늘 시간표: 오늘 수업에 쓰는 도구는 손이 닿기 쉬운 맨 앞으로
     const sj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
     const f = o => o.to !== sj.box ? o : Object.assign({}, o, { to: 'hand', today: true, hint: '오늘은 ' + sj.n + '! 오늘 자주 쓰니 손이 닿기 쉬운 곳에 둬요', tip: '오늘 ' + sj.n + '에 쓰는 물건이에요. 자주 쓰는 물건은 손이 쉽게 닿는 곳에 두어요.' });

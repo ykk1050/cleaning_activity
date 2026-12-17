@@ -637,6 +637,7 @@
       make: { x: 4.6, z: 3.3, w: 1.9, d: 1.1, ly: 1.85, build: F.make }
     },
     look: {
+      '마른 접이우산': { make: () => foldedUmbrella(), slot: [0, 0.15, 0] },
       '젖은 우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), gest: { t: 'shake', n: 8 }, verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
       '흙 묻은 축구공': { make: () => soccer(false), after: () => soccer(true), gest: { t: 'wipe' }, verb: '손가락으로 쓱쓱 문질러 흙을 닦아요!', slot: [-0.55, 0.62, 0.05] },
       '곰 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
