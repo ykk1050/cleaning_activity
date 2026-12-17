@@ -134,7 +134,7 @@ const MISSIONS = [
         { e: '🎨', n: '가끔 쓰는 물감 세트', to: 'low', tip: '가끔 쓰는 물건은 아래쪽에 보관해요.' }
       ]
     }, {
-      name: '2단계 · 이름표 상자',
+      name: '2단계 · 이름표 상자', daily: true,
       guide: '쓰임이 같은 물건끼리 이름표 상자에 모아요.',
       zones: [
         { id: 'pen', e: '✏️', name: '쓰는 도구 상자', desc: '글씨를 쓰는 도구', c: '#6c8cf5' },
@@ -415,7 +415,18 @@ R('trash', 1).extra = [
 /* 계절이 있는 판(seasonal)은 판마다 여름·겨울을 무작위로 정해요.
    지금 계절의 옷은 종류에 맞게 손이 닿기 쉬운 곳(w)에, 계절이 지난 옷은 위쪽 보관함에 둬요. */
 const SEASON_NAME = { summer: '여름', winter: '겨울' };
+const SUBJECTS = [{ box: 'pen', n: '국어·수학 시간' }, { box: 'art', n: '미술 시간' }, { box: 'tool', n: '만들기 시간' }];
 function resolveRound(r) {
+  if (r.daily) { // 오늘 시간표: 오늘 수업에 쓰는 도구는 손이 닿기 쉬운 맨 앞으로
+    const sj = SUBJECTS[Math.floor(Math.random() * SUBJECTS.length)];
+    const f = o => o.to !== sj.box ? o : Object.assign({}, o, { to: 'hand', today: true, hint: '오늘은 ' + sj.n + '! 오늘 자주 쓰니 손이 닿기 쉬운 곳에 둬요', tip: '오늘 ' + sj.n + '에 쓰는 물건이에요. 자주 쓰는 물건은 손이 쉽게 닿는 곳에 두어요.' });
+    return Object.assign({}, r, {
+      today: sj.n, items: r.items.map(f), extra: (r.extra || []).map(f),
+      zones: r.zones.map(z => z.id === 'hand' ? Object.assign({}, z, { desc: '날마다 쓰는 물건, 오늘 수업에 쓰는 물건' }) : z.id === sj.box ? Object.assign({}, z, { desc: z.desc + ' (오늘은 안 써요)' }) : z),
+      name: '2단계 · 오늘은 ' + sj.n + '!',
+      guide: '오늘은 ' + sj.n + '이에요. 오늘 자주 쓰는 물건은 손이 닿기 쉬운 맨 앞에, 나머지는 쓰임에 맞는 상자에 넣어요.'
+    });
+  }
   if (!r.seasonal) return r;
   const s = Math.random() < 0.5 ? 'summer' : 'winter', old = s === 'summer' ? 'winter' : 'summer';
   const f = o => {

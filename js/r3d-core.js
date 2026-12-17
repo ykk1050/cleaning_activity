@@ -341,7 +341,7 @@ const R3 = (() => {
   function sortRound(st) {
     const m = st.m, r = resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
     R3.season = r.season;
-    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : ''));
+    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">📅 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);
@@ -366,7 +366,7 @@ const R3 = (() => {
     const items = shuffle(drawItems(r)).map((o, i) => {
       const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
-      const mark = label(SEASON[o.season] ? SEASON[o.season].e : '!', SEASON[o.season] ? SEASON[o.season].c : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
+      const mark = label(SEASON[o.season] ? SEASON[o.season].e : o.today ? '⭐' : '!', SEASON[o.season] ? SEASON[o.season].c : o.today ? '#d9a21b' : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
       const item = { kind: 'item', i, o, look, g, model, shadow, mark, ready: !o.prep, done: false, name: o.n };
       const h = mesh(new T.SphereGeometry(0.62, 8, 6), hitMat, 0, 0.35, 0, g); h.userData = item; item.hit = h; hits.push(h);
       return item;
@@ -382,7 +382,7 @@ const R3 = (() => {
     const actBtn = $('#act'), tag = $('#tag');
     const leftText = () => `남은 물건 ${left}`;
     updHud(st, leftText());
-    setTip('', r.seasonal ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
+    setTip('', (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     V.anchor = () => me.g.position.clone().setY(held ? 4.3 : 2.8);
 

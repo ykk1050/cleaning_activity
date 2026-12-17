@@ -747,7 +747,7 @@
       pen: { x: -4.4, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#6c8cf5', '✏️'), slots: [[-0.35, 0.68, 0], [0.3, 0.68, 0.05]], store: it => it.look.up && it.look.up() },
       art: { x: -2.3, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#f27ba6', '🖌️'), slots: [[-0.3, 0.68, 0], [0.38, 0.68, 0]], store: it => it.look.up && it.look.up() },
       tool: { x: -0.2, z: -4.4, w: 1.7, d: 1.0, ly: 2.2, build: g => F.nameBox(g, '#e8974a', '✂️'), slots: [[-0.4, 0.68, 0], [0.05, 0.68, -0.1], [0.42, 0.68, 0.1]], store: it => it.look.up && it.look.up() },
-      hand: { x: 3.4, z: -4.2, w: 2.4, d: 1.3, ly: 2.6, build: F.handDesk, slots: [[-0.2, 1.28, 0.2], [0.7, 1.28, 0.1]] }
+      hand: { x: 3.4, z: -4.2, w: 2.4, d: 1.3, ly: 2.6, build: F.handDesk, slots: [[-0.2, 1.28, 0.2], [0.7, 1.28, 0.1], [-0.95, 1.28, 0.1], [0.25, 1.28, -0.15], [1.05, 1.28, 0.25], [-0.55, 1.28, -0.1]] }
     },
     look: {
       '연필': st(pencil, 0.86), '볼펜': st(pen, 0.86),
