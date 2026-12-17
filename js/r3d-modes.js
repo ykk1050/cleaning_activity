@@ -405,7 +405,7 @@
 
   /* ================= 먼지 대왕 결전 ================= */
   function boss() {
-    const st = { hp: 8, max: 8, hearts: 3, qs: shuffle(BOSS_Q), qi: 0, score: 0 };
+    const st = { hp: 8, max: 8, hearts: 3, qs: bossQuestions(), qi: 0, score: 0 };
     cur = { m: BOSS, st };
     const hearts = () => '❤️'.repeat(st.hearts) + '🤍'.repeat(3 - st.hearts);
     screen('duel', `<div class="duel-view">${VIEW_HTML}<div class="r3d-bubble hide" id="bubble"></div></div>
@@ -445,7 +445,7 @@
       const q = st.qs[st.qi % st.qs.length], right = (b.dataset.a === '1') === q.a, ex = $('#ex');
       $$('.oxb').forEach(o => { o.disabled = true; }); b.classList.add(right ? 'right' : 'wrong');
       if (right) {
-        st.hp--; st.score += 100; SFX.pick(); cheer = 0.5;
+        bossRight(q); st.hp--; st.score += 100; SFX.pick(); cheer = 0.5;
         ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip;
         shot(HP.clone().setY(1.8), KP.clone().setY(1.3 * kScale), '#6cc5ff', 0.26, () => { SFX.hit(); hurt = 0.6; V.say(st.hp > 0 ? '으악! 깨끗해진다!' : '으아아악…!', 1.6); });
       } else {

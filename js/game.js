@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.020';
+const VERSION = 'v1.021';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -648,7 +648,7 @@ function showBossIntro() {
 }
 function startBoss() {
   if (R3.ok()) return R3.boss();
-  const st = { hp: 8, max: 8, hearts: 3, qs: shuffle(BOSS_Q), qi: 0, score: 0 };
+  const st = { hp: 8, max: 8, hearts: 3, qs: bossQuestions(), qi: 0, score: 0 };
   cur = { m: BOSS, st };
   bossQ(st);
 }
@@ -668,7 +668,7 @@ function bossQ(st) {
     const b = e.target.closest('.oxb'); if (!b || answered) return;
     answered = true;
     const right = (b.dataset.a === '1') === q.a, ex = $('#ex'), king = $('#king');
-    if (right) { st.hp--; st.score += 100; SFX.hit(); king.classList.add('hurt'); ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip; }
+    if (right) { bossRight(q); st.hp--; st.score += 100; SFX.hit(); king.classList.add('hurt'); ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip; }
     else { st.hearts--; SFX.bad(); king.classList.add('laugh'); ex.className = 'ex bad'; ex.textContent = `❌ 아쉬워요! 답은 ${q.a ? '○' : '×'}. ${q.tip}`; }
     $('.hpbar i').style.width = (st.hp / st.max * 100) + '%'; $('.hpbar span').textContent = `먼지 대왕의 힘 ${st.hp}/${st.max}`;
     $('.hearts').textContent = '❤️'.repeat(st.hearts) + '🤍'.repeat(3 - st.hearts);
