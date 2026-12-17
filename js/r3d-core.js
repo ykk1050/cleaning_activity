@@ -332,6 +332,7 @@ const R3 = (() => {
   const eul = n => { const c = n.charCodeAt(n.length - 1); return c >= 0xac00 && c <= 0xd7a3 ? ((c - 0xac00) % 28 ? '을' : '를') : '을(를)'; };
 
   /* ---------- 정리 미션: 줍기 → (손질) → 알맞은 곳에 놓기 ---------- */
+  const SEASON = { summer: { e: '☀️', n: '여름', c: '#e8974a' }, winter: { e: '❄️', n: '겨울 옷', c: '#4a90d9' } };
   function sortStart(m) {
     const st = { m, ri: 0, score: 0, combo: 0, maxCombo: 0, mistakes: 0 };
     cur = { m, st };
@@ -339,7 +340,7 @@ const R3 = (() => {
   }
   function sortRound(st) {
     const m = st.m, r = m.rounds[st.ri], S = R3.SCENES[m.id][st.ri];
-    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML);
+    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);
@@ -364,7 +365,7 @@ const R3 = (() => {
     const items = shuffle(drawItems(r)).map((o, i) => {
       const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
-      const mark = label('!', '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
+      const mark = label(SEASON[o.season] ? SEASON[o.season].e : '!', SEASON[o.season] ? SEASON[o.season].c : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
       const item = { kind: 'item', i, o, look, g, model, shadow, mark, ready: !o.prep, done: false, name: o.n };
       const h = mesh(new T.SphereGeometry(0.62, 8, 6), hitMat, 0, 0.35, 0, g); h.userData = item; item.hit = h; hits.push(h);
       return item;
@@ -396,7 +397,7 @@ const R3 = (() => {
       held = it; W.goal = null; W.arms = 1;
       it.mark.visible = false; it.shadow.visible = false; it.hit.visible = false;
       SFX.pick(); showZones(true);
-      tag.textContent = it.name; tag.classList.remove('hide');
+      tag.textContent = (SEASON[it.o.season] ? SEASON[it.o.season].e + ' ' : '') + it.name; tag.classList.remove('hide');
       if (!it.ready) beginPrep(it);
       else setTip('', `「${it.name}」${eul(it.name)} 들었어요. 어디에 두어야 할까요?`);
     }

@@ -652,7 +652,7 @@
     box(scene, 0.06, 2.0, 1.1, '#c98a55', -6.12, 1.5, 1.2); box(scene, 0.07, 1.8, 0.9, '#d8f1ff', -6.11, 1.5, 1.2);
   };
   SC.closet = [{
-    room: closetRoom, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
+    room: scene => { closetRoom(scene); const sun = emojiSprite('☀️', 1.0); sun.position.set(-5.7, 3.1, 1.2); scene.add(sun); }, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
     places: {
       top: { x: -4.7, z: -4.4, w: 2.0, d: 1.1, ly: 2.85, grow: 0.9, build: g => { F.wardrobe(g, 2.0, 1.7); openBox(g, 1.84, 0.5, 0.98, '#3bb8a5', 1.7); },
         slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], store: it => (it.look.g ? folded(it.look.c) : null) },
