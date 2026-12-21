@@ -26,12 +26,14 @@ window.tidyBot = async function () {
       await until(() => q('.result'), 9000);
     } else if (q('.r3d')) {
       for (let ri = 0; ri < m.rounds.length; ri++) {
+        if (m.rounds[ri].type === 'fold') { await until(() => window.FOLD && FOLD.active, 6000); check(m.id + ' fold'); await FOLD.auto(); await until(() => q('.result'), 9000); break; }
         const d = R3.debug; check(m.id + ' 3d ' + ri);
         for (let i = 0; i < d.items.length; i++) { d.take(i); if (i === 0) { await sleep(150); check(m.id + ' 3d held'); } d.scrub(); d.put(d.items[i].o.to); await sleep(60); }
         await until(() => q('.result') || R3.debug !== d, 9000);
       }
     } else if (m.type === 'sort') {
       for (let ri = 0; ri < m.rounds.length; ri++) {
+        if (m.rounds[ri].type === 'fold') { await until(() => window.FOLD && FOLD.active, 6000); check(m.id + ' fold'); await FOLD.auto(); await until(() => q('.result'), 9000); break; }
         check(m.id + ' ' + ri);
         const r = m.rounds[ri];
         for (let guard = 0; guard < 60; guard++) {

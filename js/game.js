@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.021';
+const VERSION = 'v1.022';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -460,6 +460,7 @@ function startSort(m) {
   cur = { m, st };
   sortRound(st);
 }
+function nextRound(st) { if (st.m.rounds[st.ri].type === 'fold') foldRound(st); else sortRound(st); }
 function sortRound(st) {
   const m = st.m, r = resolveRound(m.rounds[st.ri]);
   const items = shuffle(drawItems(r).map(o => Object.assign({}, o, { ready: !o.prep, done: false })));
@@ -507,7 +508,7 @@ function sortRound(st) {
     }
     SFX.ok(st.combo); setTip('ok', '⭕ ' + it.tip); select(null); updHud(st, leftText());
     if (left === 0) later(1300, () => {
-      if (st.ri < m.rounds.length - 1) { st.ri++; sortRound(st); }
+      if (st.ri < m.rounds.length - 1) { st.ri++; nextRound(st); }
       else finish(m, st);
     });
   }

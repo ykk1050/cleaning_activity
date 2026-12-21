@@ -286,3 +286,14 @@ h1,h2,h3,p,ul{margin:0}
 @keyframes chipWiggle{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 .season-badge{position:absolute;z-index:3;left:1rem;top:7.4rem;padding:.4rem 1.1rem;border-radius:2rem;font-size:1.5rem;font-weight:800;background:#fff3d6;border:.25rem solid #e8974a;color:#8a4b12;box-shadow:0 .3rem 0 #c9772e;pointer-events:none}
 .season-badge b{font-size:1.8rem}
+
+.fold-wrap{flex:1;min-height:0;display:flex;gap:1rem;align-items:stretch}
+.fold-side{flex:none;width:19rem;background:#fff;border-radius:1.4rem;padding:1rem 1.1rem;box-shadow:0 .35rem 0 #ecd9b6;display:flex;flex-direction:column;gap:.6rem;overflow:auto}
+.fold-side h3{font-size:1.5rem;color:#6a48c4}
+.fold-side ol{margin:0;padding-left:1.6rem;display:flex;flex-direction:column;gap:.5rem;font-size:1.1rem;line-height:1.35;color:#8a7458}
+.fold-side li.now{color:#3b2f2f;font-weight:800;background:#fff3c4;border-radius:.6rem;padding:.2rem .4rem;margin-left:-.4rem}
+.fold-side li.done{color:#3bb8a5;text-decoration:line-through}
+.fold-box-help{font-size:1rem;color:#8a7458;margin-top:auto}
+.fold-stage{flex:1;min-width:0;min-height:0;background:#f4e6c8;border-radius:1.4rem;box-shadow:inset 0 0 0 .25rem #e2cc9c;position:relative;overflow:hidden}
+.fold-stage canvas{position:absolute;left:0;top:0;touch-action:none}
+@media (max-aspect-ratio:1/1){.fold-wrap{flex-direction:column}.fold-side{width:auto;max-height:34%;flex:none}}

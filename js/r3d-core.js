@@ -511,7 +511,7 @@ const R3 = (() => {
         bunnies.forEach(b => { if (!b.gone) { b.gone = true; V.burst(b.g.position, '#bbb', 10); scene.remove(b.g); } });
         const more = st.ri < m.rounds.length - 1;
         later(1300, () => V.say(more ? '좋아, 다음 단계로!' : (S.cheer || '우와! 반짝반짝해졌어!'), 3));
-        later(3300, () => { if (more) { st.ri++; sortRound(st); } else finish(m, st); });
+        later(3300, () => { if (more) { st.ri++; if (m.rounds[st.ri].type === 'fold') foldRound(st); else sortRound(st); } else finish(m, st); });
       }
     }
     function popBunny(b) {
