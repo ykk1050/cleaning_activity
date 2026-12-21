@@ -24,6 +24,6 @@ layers.forEach(l=>{if(l.kind==='det'&&l.flip)return;c.beginPath();l.pts.forEach(
 Object.values(L.GARMENTS).forEach(g=>{const d=document.createElement('div');d.className='g';d.innerHTML='<h2>'+g.e+' '+g.n+' ('+g.steps.length+'단계)</h2><div class="row"></div>';const row=d.querySelector('.row');
 let layers=L.newLayers(g);const add=(lay,t,n)=>{const c=document.createElement('div');c.className='c';const cv=document.createElement('canvas');c.appendChild(cv);const x=document.createElement('div');x.innerHTML='<b>'+n+'</b>'+t;c.appendChild(x);row.appendChild(c);draw(cv,lay,g);};
 add(layers,'평평하게 펼친 모양','시작');
-g.steps.forEach((s,i)=>{layers=L.applyFold(layers,s);add(layers,s.t,(i+1)+'단계');});
+g.steps.forEach((s,i)=>{layers=L.applyFold(layers,L.rs(layers,s));add(layers,s.t,(i+1)+'단계');});
 app.appendChild(d);});
 </script></body></html>

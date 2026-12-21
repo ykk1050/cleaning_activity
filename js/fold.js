@@ -46,13 +46,14 @@
       ]
     },
     shirt: {
-      n: '와이셔츠', e: '👔', c: '#9fdcff', b: '#d6f0ff', d: '#5aa9d6',
+      n: '와이셔츠', e: '👔', c: '#9fdcff', b: '#d6f0ff', d: '#5aa9d6', back: true,
       poly: [[38, 3], [62, 3], [72, 12], [88, 18], [94, 82], [80, 84], [74, 36], [72, 94], [28, 94], [26, 36], [20, 84], [6, 82], [12, 18], [28, 12]],
       det: [[[38, 3], [62, 3], [50, 14]], [[48, 14], [52, 14], [52, 94], [48, 94]], [[34, 40], [46, 40], [46, 52], [34, 52]]],
       steps: [
         { ax: 'v', at: 30, mv: 'L', t: '왼쪽 소매와 옆 부분을 가운데로 접어요' },
         { ax: 'v', at: 70, mv: 'R', t: '오른쪽도 가운데로 접어요' },
-        { ax: 'h', at: 50, mv: 'B', t: '아래쪽을 위로 반 접어요 (깃이 위로 보이게)' }
+        { ax: 'h', at: 50, mv: 'B', t: '아래쪽을 위로 접어 올려요' },
+        { ax: 'v', at: 50, mv: 'R', all: true, t: '뒤집어요! 깃이 있는 앞면이 위로 오게 넘겨요' }
       ]
     }
   };
@@ -68,20 +69,25 @@
     }
     return out.length >= 3 ? out : null;
   }
+  let SID = 1000;
+  // 뒤집을 때는 천 한 장(몸판+무늬)을 한 덩어리로 보고 쌓인 순서만 뒤집어요
+  function reverseSheets(list) { const order = [], by = {}; list.forEach(l => { if (!(l.sid in by)) { by[l.sid] = []; order.push(l.sid); } by[l.sid].push(l); }); return order.reverse().reduce((a, k) => a.concat(by[k]), []); }
   const lowSide = s => s.mv === 'L' || s.mv === 'T';
   function split(layers, s) {
     const stay = [], moved = [];
+    if (s.all) return { stay, moved: layers.map(l => ({ pts: l.pts.map(p => p.slice()), kind: l.kind, flip: l.flip, sid: l.sid })) };
+    const nid = {};
     layers.forEach(l => {
       const a = clip(l.pts, s.ax, s.at, !lowSide(s)), b = clip(l.pts, s.ax, s.at, lowSide(s));
-      if (a) stay.push({ pts: a, kind: l.kind, flip: l.flip });
-      if (b) moved.push({ pts: b, kind: l.kind, flip: l.flip });
+      if (a) stay.push({ pts: a, kind: l.kind, flip: l.flip, sid: l.sid });
+      if (b) { if (!(l.sid in nid)) nid[l.sid] = ++SID; moved.push({ pts: b, kind: l.kind, flip: l.flip, sid: nid[l.sid] }); }
     });
     return { stay, moved };
   }
   // 접히는 쪽을 angle(0~π)만큼 세워요. π이면 완전히 뒤집혀 올라가요.
   function foldView(layers, s, angle) {
     const { stay, moved } = split(layers, s), k = K(s.ax), c = Math.cos(angle);
-    const top = (angle > Math.PI / 2 ? moved.reverse() : moved).map(l => ({ kind: l.kind, flip: angle > Math.PI / 2 ? !l.flip : l.flip, pts: l.pts.map(p => { const q = p.slice(); q[k] = s.at + (p[k] - s.at) * c; return q; }) }));
+    const top = (angle > Math.PI / 2 ? reverseSheets(moved) : moved).map(l => ({ sid: l.sid, kind: l.kind, flip: angle > Math.PI / 2 ? !l.flip : l.flip, pts: l.pts.map(p => { const q = p.slice(); q[k] = s.at + (p[k] - s.at) * c; return q; }) }));
     return { stay, top, moved: top };
   }
   const applyFold = (layers, s) => { const v = foldView(layers, s, Math.PI); return v.stay.concat(v.top); };
@@ -90,7 +96,9 @@
     layers.forEach(l => l.pts.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
     return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
   }
-  function newLayers(g) { return [{ pts: g.poly.map(p => p.slice()), kind: 'body', flip: false }].concat(g.det.map(d => ({ pts: d.map(p => p.slice()), kind: 'det', flip: false }))); }
+  function newLayers(g) { const f = !!g.back; return [{ pts: g.poly.map(p => p.slice()), kind: 'body', flip: f, sid: 0 }].concat(g.det.map(d => ({ pts: d.map(p => p.slice()), kind: 'det', flip: f, sid: 0 }))); }
+  // 통째로 뒤집는 단계는 옷 한가운데를 축으로 삼아요
+  function rs(layers, s) { if (!s.all) return s; const b = bounds(layers.filter(l => l.kind === 'body')); return Object.assign({}, s, { at: (b.x0 + b.x1) / 2 }); }
   // 손잡이 위치와 끌어야 하는 방향, 끌어야 하는 거리(칸 단위)
   function handleOf(layers, s) {
     const { moved } = split(layers, s), b = bounds(moved), k = K(s.ax), dirSign = lowSide(s) ? 1 : -1;
@@ -100,7 +108,7 @@
     return { pos, dir: k === 0 ? [dirSign, 0] : [0, dirSign], dist: Math.abs(edge - s.at) * 2 - 7 };
   }
 
-  window.FOLDLAB = { GARMENTS, newLayers, applyFold, bounds };
+  window.FOLDLAB = { GARMENTS, newLayers, applyFold, bounds, rs };
 
   // ----- 화면 -----
   let F = null;
@@ -157,7 +165,7 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const g = garment();
       if (F.mode === 'fold') {
-        const s = g.steps[F.si];
+        const s = rs(F.layers, g.steps[F.si]);
         // 바닥 무늬
         ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(ox - 4 * S, oy - 4 * S, 108 * S, 108 * S);
         const v = foldView(F.layers, s, F.prog * Math.PI);
@@ -194,10 +202,10 @@
     function startGarment() {
       const g = garment(); F.mode = 'fold'; F.si = 0; F.prog = 0; F.layers = newLayers(g); F.piece = null; sideList(); draw();
       const jo = (ch => ((ch.charCodeAt(0) - 0xAC00) % 28 ? '을' : '를'))(g.n.slice(-1));
-      setTip('', `${g.e} ${g.n}${jo} 개 볼까요? 반짝이는 손잡이를 점선 쪽으로 끌어요!`);
+      setTip('', `${g.e} ${g.n}${jo} 개 볼까요? ${g.back ? '뒷면이 위로 오게 놓고 시작해요. ' : ''}반짝이는 손잡이를 점선 쪽으로 끌어요!`);
     }
     function stepDone() {
-      const g = garment(), s = g.steps[F.si];
+      const g = garment(), s = rs(F.layers, g.steps[F.si]);
       F.layers = applyFold(F.layers, s); F.prog = 0; F.si++; SFX.pick(); st.score += 20; updHud(st);
       if (F.si >= g.steps.length) {
         F.mode = 'store'; const b = bounds(F.layers);
@@ -219,7 +227,7 @@
     cv.addEventListener('pointerdown', e => {
       if (F.busy || F.ended) return; e.preventDefault();
       if (F.mode === 'fold') {
-        const u = toUnits(e), s = garment().steps[F.si], h = handleOf(F.layers, s);
+        const u = toUnits(e), s = rs(F.layers, garment().steps[F.si]), h = handleOf(F.layers, s);
         if (Math.hypot(u[0] - h.pos[0], u[1] - h.pos[1]) > 9) { SFX.bad(); setTip('bad', '🟡 반짝이는 노란 손잡이를 잡고 끌어요!'); return; }
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
         F.drag = { u0: u, h, s };
@@ -258,7 +266,7 @@
     window.FOLD = {
       get active() { return !!(F && F.active && !F.ended); },
       info: () => ({ g: F.ids[F.gi], si: F.si, mode: F.mode, slots: F.slots.slice(), busy: F.busy, prog: F.prog, drag: !!F.drag }),
-      handle: () => { if (F.mode !== 'fold') return null; const s = garment().steps[F.si], h = handleOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
+      handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = handleOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
       auto: async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); while (F && !F.ended) { if (F.mode === 'fold') { stepDone(); await sleep(30); } else { const i = F.slots.findIndex(x => !x); place(i); await sleep(1100); } } }
     };
     if (window.R3) R3.debug = { kind: 'fold' };
