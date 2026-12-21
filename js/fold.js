@@ -24,25 +24,27 @@
       ]
     },
     tee: {
-      n: '반팔 티셔츠', e: '👕', c: '#ffd24a', b: '#ffe99a', d: '#e8a21f',
+      n: '반팔 티셔츠', e: '👕', c: '#ffd24a', b: '#ffe99a', d: '#e8a21f', back: true,
       poly: [[34, 4], [42, 4], [50, 12], [58, 4], [66, 4], [90, 20], [80, 36], [70, 28], [70, 96], [30, 96], [30, 28], [20, 36], [10, 20]],
       det: [[[40, 3], [60, 3], [50, 16]]],
       steps: [
         { ax: 'v', at: 30, mv: 'L', t: '왼쪽 소매와 옆을 가운데로 접어요' },
         { ax: 'v', at: 70, mv: 'R', t: '오른쪽도 가운데로 접어요' },
         { ax: 'h', at: 50, mv: 'B', t: '아래쪽을 위로 반 접어요' },
-        { ax: 'h', at: 27, mv: 'B', t: '한 번 더 접어 반듯하게 만들어요' }
+        { ax: 'h', at: 27, mv: 'B', t: '한 번 더 접어 반듯하게 만들어요' },
+        { ax: 'v', at: 50, mv: 'R', all: true, flip: true, t: '뒤집어요! 앞면이 위로 오게 가운데 버튼을 눌러요' }
       ]
     },
     sweat: {
-      n: '맨투맨', e: '🧥', c: '#9aa7b8', b: '#cfd7e2', d: '#6d7a8d',
+      n: '맨투맨', e: '🧥', c: '#9aa7b8', b: '#cfd7e2', d: '#6d7a8d', back: true,
       poly: [[36, 4], [44, 4], [50, 10], [56, 4], [64, 4], [78, 10], [96, 62], [84, 68], [70, 36], [70, 94], [30, 94], [30, 36], [16, 68], [4, 62], [22, 10]],
       det: [[[30, 85], [70, 85], [70, 94], [30, 94]], [[38, 3], [62, 3], [50, 15]]],
       steps: [
         { ax: 'v', at: 30, mv: 'L', t: '왼쪽 소매를 몸통 가운데로 접어요' },
         { ax: 'v', at: 70, mv: 'R', t: '오른쪽 소매도 가운데로 접어요' },
         { ax: 'h', at: 49, mv: 'B', t: '아래쪽을 위로 반 접어요' },
-        { ax: 'h', at: 27, mv: 'B', t: '한 번 더 접어 두툼하게 만들어요' }
+        { ax: 'h', at: 27, mv: 'B', t: '한 번 더 접어 두툼하게 만들어요' },
+        { ax: 'v', at: 50, mv: 'R', all: true, flip: true, t: '뒤집어요! 앞면이 위로 오게 가운데 버튼을 눌러요' }
       ]
     },
     shirt: {
@@ -53,7 +55,7 @@
         { ax: 'v', at: 30, mv: 'L', t: '왼쪽 소매와 옆 부분을 가운데로 접어요' },
         { ax: 'v', at: 70, mv: 'R', t: '오른쪽도 가운데로 접어요' },
         { ax: 'h', at: 50, mv: 'B', t: '아래쪽을 위로 접어 올려요' },
-        { ax: 'v', at: 50, mv: 'R', all: true, t: '뒤집어요! 깃이 있는 앞면이 위로 오게 넘겨요' }
+        { ax: 'v', at: 50, mv: 'R', all: true, flip: true, t: '뒤집어요! 깃이 있는 앞면이 위로 오게 가운데 버튼을 눌러요' }
       ]
     }
   };
@@ -109,6 +111,12 @@
   }
 
   window.FOLDLAB = { GARMENTS, newLayers, applyFold, bounds, rs };
+
+  // 뒤집기 단계의 손잡이: 옷 한가운데 동그란 버튼(누르면 뒤집혀요)
+  function hOf(layers, s) {
+    if (!s.flip) return handleOf(layers, s);
+    const b = bounds(layers.filter(l => l.kind === 'body')); return { pos: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2], dir: [1, 0], dist: 0, flip: true };
+  }
 
   // ----- 화면 -----
   let F = null;
@@ -172,12 +180,12 @@
         drawLayers(v.stay, g, false); drawLayers(v.top, g, true);
         // 점선(접는 선)과 손잡이
         const L = s.ax === 'v' ? [[s.at, -4], [s.at, 104]] : [[-4, s.at], [104, s.at]];
-        ctx.save(); ctx.setLineDash([8, 7]); ctx.lineWidth = 3; ctx.strokeStyle = '#e8635a'; ctx.beginPath(); const a = px(L[0]), b2 = px(L[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); ctx.restore();
+        if (!s.flip) { ctx.save(); ctx.setLineDash([8, 7]); ctx.lineWidth = 3; ctx.strokeStyle = '#e8635a'; ctx.beginPath(); const a = px(L[0]), b2 = px(L[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); ctx.restore(); }
         if (F.prog < 0.02 && !F.busy) {
-          const h = handleOf(F.layers, s), q = px(h.pos), pulse = 1 + Math.sin(performance.now() / 220) * 0.12, rad = 4.6 * S * pulse;
+          const h = hOf(F.layers, s), q = px(h.pos), pulse = 1 + Math.sin(performance.now() / 220) * 0.12, rad = (s.flip ? 6.5 : 4.6) * S * pulse;
           ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, 7); ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#e8974a'; ctx.stroke();
           ctx.fillStyle = '#7a4a10'; ctx.font = `800 ${rad * 1.3}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(h.dir[0] > 0 ? '👉' : h.dir[0] < 0 ? '👈' : h.dir[1] > 0 ? '👇' : '👆', q[0], q[1] + 1); ctx.textBaseline = 'alphabetic';
+          ctx.fillText(h.flip ? '🔄' : h.dir[0] > 0 ? '👉' : h.dir[0] < 0 ? '👈' : h.dir[1] > 0 ? '👇' : '👆', q[0], q[1] + 1); ctx.textBaseline = 'alphabetic';
           F.h = { q, rad: Math.max(rad, 7 * S), h };
         } else if (F.drag) { F.h = F.h; }
       } else {
@@ -211,7 +219,7 @@
         F.mode = 'store'; const b = bounds(F.layers);
         F.piece = { w: b.w, h: b.h, x: W / 2, y: H * 0.3 }; sideList(); draw();
         setTip('ok', '⭕ 잘 갰어요! 이제 칸막이 상자에 세워서 넣어요. 끌어다 놓거나, 빈 칸을 눌러요.');
-      } else { sideList(); draw(); setTip('', '👍 좋아요! 다음 점선도 접어 봐요.'); }
+      } else { sideList(); draw(); setTip('', g.steps[F.si].flip ? '🔄 이제 뒤집어요! 가운데 동그란 버튼을 눌러요.' : '👍 좋아요! 다음 점선도 접어 봐요.'); }
     }
     function place(i) {
       if (F.mode !== 'store' || F.slots[i] || F.busy || F.ended) return;
@@ -227,8 +235,9 @@
     cv.addEventListener('pointerdown', e => {
       if (F.busy || F.ended) return; e.preventDefault();
       if (F.mode === 'fold') {
-        const u = toUnits(e), s = rs(F.layers, garment().steps[F.si]), h = handleOf(F.layers, s);
-        if (Math.hypot(u[0] - h.pos[0], u[1] - h.pos[1]) > 9) { SFX.bad(); setTip('bad', '🟡 반짝이는 노란 손잡이를 잡고 끌어요!'); return; }
+        const u = toUnits(e), s = rs(F.layers, garment().steps[F.si]), h = hOf(F.layers, s);
+        if (Math.hypot(u[0] - h.pos[0], u[1] - h.pos[1]) > (s.flip ? 14 : 9)) { SFX.bad(); setTip('bad', '🟡 반짝이는 노란 손잡이를 잡고 끌어요!'); return; }
+        if (s.flip) { SFX.tap && SFX.tap(); tween(520, t => { F.prog = t; }, stepDone); return; }
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
         F.drag = { u0: u, h, s };
       } else if (F.piece) {
@@ -266,7 +275,7 @@
     window.FOLD = {
       get active() { return !!(F && F.active && !F.ended); },
       info: () => ({ g: F.ids[F.gi], si: F.si, mode: F.mode, slots: F.slots.slice(), busy: F.busy, prog: F.prog, drag: !!F.drag }),
-      handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = handleOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
+      handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = hOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
       auto: async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); while (F && !F.ended) { if (F.mode === 'fold') { stepDone(); await sleep(30); } else { const i = F.slots.findIndex(x => !x); place(i); await sleep(1100); } } }
     };
     if (window.R3) R3.debug = { kind: 'fold' };
