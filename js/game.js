@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.026';
+const VERSION = 'v1.027';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -14,7 +14,7 @@ const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /* ---------- 저장 (막혀 있어도 게임은 계속) ---------- */
 function loadSave() {
-  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {} };
+  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {}, dex: {}, rush: { best: 0 } };
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(d, j); } catch (e) { /* 저장 불가 */ }
   return d;
 }
@@ -168,8 +168,8 @@ function openMenu(ctx) {
     else if (a === 'retry') { if (cur) startMission(cur.m, true); }
     else if (a === 'hub') showHub();
     else if (a === 'title') showTitle();
-    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별과 꾸미기 보상이 사라져요.</small>', () => {
-      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {} }; store(); showTitle();
+    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별, 꾸미기 보상, 도감, 타임어택 기록이 사라져요.</small>', () => {
+      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {}, dex: {}, rush: { best: 0 } }; store(); showTitle();
     }, () => openMenu(ctx));
   });
 }
@@ -356,6 +356,7 @@ function showHub(decoMode) {
       <div class="mlist">
         ${MISSIONS.map(m => `<button class="mbtn${starsOf(m.id) ? ' done' : ''}" data-m="${m.id}"><span class="me">${m.icon}</span><span class="mt">${esc(m.title)}</span><span class="ms">${starText(starsOf(m.id))}</span></button>`).join('')}
         <button class="mbtn boss${bossOpen ? '' : ' locked'}" data-m="boss"><span class="me">${bossOpen ? '👑' : '🔒'}</span><span class="mt">${bossOpen ? '먼지 대왕과 결전!' : '먼지 대왕 (미션 6개를 모두 끝내면 열려요)'}</span><span class="ms">${save.boss ? '🏅' : ''}</span></button>
+        <div class="mrow"><button class="mbtn extra" data-m="rush"><span class="me">⏱️</span><span class="mt">타임어택<small>${save.rush && save.rush.best ? '최고 ' + save.rush.best : '도전!'}</small></span></button><button class="mbtn extra" data-m="dex"><span class="me">📖</span><span class="mt">정리 도감<small>${DEX.count()}/${DEX.catalog().length}</small></span></button></div>
       </div>
       <div class="rewards" aria-label="꾸미기 보상">${REWARDS.map(r => `<span class="rw${total >= r.n ? ' on' : ''}" title="${esc(r.name)}">${total >= r.n ? r.e : '🎁'}<small>★${r.n}</small></span>`).join('')}</div>
       <p class="p-next">${next ? `별을 ${next.n - total}개 더 모으면 「${esc(next.name)}」이(가) 생겨요!` : '꾸미기 보상을 모두 모았어요! 🎉'}</p>`}
@@ -375,6 +376,8 @@ function showHub(decoMode) {
   }
   const open = id => {
     if (id === 'boss') { if (bossOpen) showBossIntro(); else { const h = $('.p-hint'); h.textContent = '🔒 미션 6개를 모두 끝내면 먼지 대왕과 겨룰 수 있어요!'; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); } return; }
+    if (id === 'rush') return showRushIntro();
+    if (id === 'dex') return DEX.show();
     showIntro(MISSIONS.find(m => m.id === id));
   };
   const go = e => { const t = e.target.closest('[data-m]'); if (!t) return; SFX.tap(); open(t.dataset.m); };
@@ -394,6 +397,8 @@ function showIntro(m) {
   $('#go').onclick = () => { SFX.tap(); startMission(m); };
 }
 function startMission(m) {
+  if (m.id === 'rush') return startRush();
+  DEX.reset();
   if (m.quiz) m.qz = shuffle(m.quiz).slice(0, 3);
   if (m.id === 'boss') return startBoss();
   if (R3.ok()) { if (m.type === 'clean') R3.clean(m); else R3.sort(m); }
@@ -463,7 +468,7 @@ function startSort(m) {
 function nextRound(st) { if (st.m.rounds[st.ri].type === 'fold') foldRound(st); else sortRound(st); }
 function sortRound(st) {
   const m = st.m, r = resolveRound(m.rounds[st.ri]);
-  const items = shuffle(drawItems(r).map(o => Object.assign({}, o, { ready: !o.prep, done: false })));
+  const items = shuffle(drawItems(r).map(o => Object.assign({}, o, { key: o.n, ready: !o.prep, done: false })));
   let left = items.length, sel = null;
   screen('sort', hudHtml(m.title, r.name) + `
     <div class="tray" id="tray">${items.map((it, i) => `<button class="card" data-i="${i}"><span class="ce">${icon(it.e)}</span><span class="cn">${esc(it.n)}</span>${it.prep ? `<span class="cp">👆 ${esc(it.prep.label)}</span>` : ''}</button>`).join('')}</div>
@@ -499,7 +504,7 @@ function sortRound(st) {
     const zEl = $(`.zone[data-z="${zid}"]`);
     if (!it.ready) return miss(card, `잠깐! 버리거나 넣기 전에 먼저 물건을 톡 눌러서 「${it.prep.label}」를 해요.`);
     if (zid !== it.to) { const zc = r.zones.find(z => z.id === it.to); return miss(card, `❌ 다시 생각해 봐요! 힌트: ${it.hint || zc.desc}`); }
-    it.done = true; left--; addScore(st);
+    it.done = true; left--; addScore(st); DEX.add(m.id, it.key);
     if (card) { card.classList.add('gone'); setTimeout(() => card.remove(), 240); }
     if (zEl) {
       zEl.querySelector('.zin').insertAdjacentHTML('beforeend', `<i>${icon(it.e)}</i>`);
@@ -619,6 +624,7 @@ function finish(m, st) {
     <p class="r-line">점수 <b>${st.score}</b>${isBest ? ' <em>최고 기록!</em>' : ` · 최고 ${save.best[m.id].score}`} · 실수 ${st.mistakes}번 · 가장 긴 연속 ${st.maxCombo}번</p>
     ${got.map(r => `<p class="r-gift">🎁 새 꾸미기 보상: ${r.e} ${esc(r.name)}!</p>`).join('')}
     ${gotDeco.map(o => `<p class="r-gift">🎨 새 ${WALLS.includes(o) ? '벽지' : '깔개'}: ${o.e} ${esc(o.name)}! (나의 방 → 🎨)</p>`).join('')}
+    ${DEX.freshHtml()}
     ${bossNew ? '<p class="r-gift boss">👑 방이 깨끗해지자 먼지 대왕이 나타났어요!</p>' : ''}
     <h3>오늘 익힌 정리 비법</h3>
     <ul class="rules small">${m.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>

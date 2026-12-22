@@ -297,3 +297,43 @@ h1,h2,h3,p,ul{margin:0}
 .fold-stage{flex:1;min-width:0;min-height:0;background:#f4e6c8;border-radius:1.4rem;box-shadow:inset 0 0 0 .25rem #e2cc9c;position:relative;overflow:hidden}
 .fold-stage canvas{position:absolute;left:0;top:0;touch-action:none}
 @media (max-aspect-ratio:1/1){.fold-wrap{flex-direction:column}.fold-side{width:auto;max-height:34%;flex:none}}
+
+/* ----- 타임어택·도감 ----- */
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;flex:none}
+.mrow .mbtn .mt{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.mrow .mbtn .mt small{font-size:.85rem;color:#8a7458}
+.mrow .mbtn{padding-top:.2rem;padding-bottom:.2rem;min-height:3.1rem}
+.rush-time{flex:none;position:relative;height:1.8rem;border-radius:1rem;background:#fff;overflow:hidden;box-shadow:0 .15rem 0 #ecd9b6}
+.rush-time i{position:absolute;left:0;top:0;bottom:0;background:#8be0b0}
+.rush-time i.low{background:#ff9a8f}
+.rush-time span{position:relative;display:block;text-align:center;font-weight:900;line-height:1.8rem}
+.rush-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem}
+.rush-q{font-size:1.5rem;font-weight:900;color:#6a48c4;margin:0;text-align:center}
+.rush-q em{font-style:normal;background:#fff3c4;border-radius:1rem;padding:.2rem .8rem;color:#7a4a10}
+.rush-card{width:13rem;height:11rem;flex:none}
+.rush-card.rare{outline:.35rem solid #ffd24a}
+.rush-zones{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;width:100%;max-width:56rem}
+.rush-floor{width:100%;max-width:56rem;height:16rem;flex:none;position:relative}
+.screen.fold .rush-time{margin-bottom:.2rem}
+.dex-head{flex:none;display:flex;align-items:center;gap:1rem}
+.dex-head h2{margin:0;color:#6a48c4}
+.dex-tabs{flex:none;display:flex;gap:.5rem;flex-wrap:wrap}
+.dex-tab{min-height:3rem;padding:.4rem 1rem;border:0;border-radius:1.2rem;background:#fff;font:inherit;font-weight:800;box-shadow:0 .2rem 0 #ecd9b6}
+.dex-tab.on{background:#6a48c4;color:#fff}
+.dex-info{flex:none;background:#fff;border-radius:1.2rem;padding:.7rem 1.1rem;min-height:4.6rem;line-height:1.5}
+.dex-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(8.4rem,1fr));grid-auto-rows:7.6rem;gap:.6rem;align-content:start;padding:.2rem;touch-action:pan-y}
+.dex-item{border:0;border-radius:1.1rem;background:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;padding:.3rem;box-shadow:0 .25rem 0 #e3d1ad}
+.dex-item .ce{font-size:2.6rem;line-height:1}
+.dex-item .ce .svgi{width:2.8rem;height:2.8rem}
+.dex-item .cn{font-size:.95rem;font-weight:700;text-align:center;word-break:keep-all}
+.dex-item.no{background:#f1ebdd;color:#a99b7f}
+.dex-item.rare{outline:.2rem dashed #e8a21f;outline-offset:-.2rem}
+.dex-item.sel{background:#fff3c4}
+.r-gift.dex small{display:block;font-weight:600}
+/* 타임어택·도감 버튼이 늘어난 만큼 나의 방 목록을 조금 촘촘하게 */
+.mlist{gap:.3rem}
+.mbtn{min-height:2.95rem}
+.mrow .mbtn{min-height:2.95rem}
+.portrait .mrow{grid-column:1/3}
+.portrait .hub-room{flex:1}
+.portrait .mbtn{min-height:2.75rem;padding-top:.15rem;padding-bottom:.15rem}

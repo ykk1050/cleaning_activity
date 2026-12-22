@@ -122,14 +122,15 @@
   let F = null;
   function pick3() { const ids = Object.keys(GARMENTS).sort(() => Math.random() - 0.5).slice(0, 3); return ids; }
 
-  window.foldRound = function (st) {
-    const m = st.m, r = m.rounds[st.ri];
-    screen('fold', hudHtml(m.title, r.name) + `<div class="fold-wrap">
+  // opt(타임어택): { head: 윗줄 HTML, done: 다 갠 뒤 부를 함수 } — 옷 한 벌만 개요
+  window.foldRound = function (st, opt) {
+    const m = st.m, r = m.rounds && m.rounds[st.ri], TOTAL = opt ? 1 : 3;
+    screen('fold', (opt ? opt.head : hudHtml(m.title, r.name)) + `<div class="fold-wrap">
       <aside class="fold-side"><h3 id="fName"></h3><ol id="fSteps"></ol><p class="fold-box-help">다 개면 칸막이 상자에 <b>세워서</b> 넣어요. 한눈에 보이고 꺼내기 쉬워요!</p></aside>
       <div class="fold-stage" id="fStage"><canvas id="fc"></canvas></div></div>`);
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     const cv = $('#fc'), ctx = cv.getContext('2d'), stage = $('#fStage');
-    const ids = pick3();
+    const ids = pick3().slice(0, TOTAL);
     F = { active: true, gi: 0, si: 0, mode: 'fold', layers: null, prog: 0, drag: null, slots: [null, null, null], ids, piece: null, busy: false, ended: false };
     st.score = st.score || 0;
     let W = 0, H = 0, S = 1, ox = 0, oy = 0, dpr = 1;
@@ -200,7 +201,7 @@
       }
     }
     function sideList() {
-      const g = garment(); $('#fName').textContent = `${g.e} ${g.n} (${F.gi + 1}/3)`;
+      const g = garment(); $('#fName').textContent = `${g.e} ${g.n} (${F.gi + 1}/${TOTAL})`;
       $('#fSteps').innerHTML = g.steps.map((s, i) => `<li class="${F.mode === 'store' || i < F.si ? 'done' : i === F.si ? 'now' : ''}">${s.t}</li>`).join('') + `<li class="${F.mode === 'store' ? 'now' : ''}">칸막이 상자에 세워서 넣어요</li>`;
     }
     function tween(ms, fn, end) {
@@ -224,10 +225,10 @@
     function place(i) {
       if (F.mode !== 'store' || F.slots[i] || F.busy || F.ended) return;
       F.slots[i] = F.ids[F.gi]; F.piece = null; SFX.ok(F.gi + 1); st.score += 100; updHud(st); F.gi++;
-      if (F.gi >= 3) {
+      if (F.gi >= TOTAL) {
         F.ended = true; F.mode = 'store'; draw(); $('#fName').textContent = '🎉 다 갰어요!'; $('#fSteps').innerHTML = '';
         setTip('ok', '⭕ 옷을 반듯하게 개서 세워 두었어요! 이렇게 하면 한눈에 보이고 꺼내기 쉬워요.');
-        later(2600, () => finish(st.m, st));
+        if (opt) opt.done(); else later(2600, () => finish(st.m, st));
       } else { setTip('ok', '⭕ 상자에 쏙! 다음 옷도 개 봐요.'); later(900, startGarment); draw(); }
     }
     // ----- 손가락·마우스 -----
@@ -268,7 +269,8 @@
       }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    window.addEventListener('resize', resize);
+    const onResize = () => { if (cv.isConnected) resize(); else window.removeEventListener('resize', onResize); };
+    window.addEventListener('resize', onResize);
     resize(); startGarment(); setTimeout(resize, 120);
     (function loop() { if (!F || F.ended || !document.body.contains(cv)) return; if (F.mode === 'fold' && F.prog < 0.02 && !F.busy) draw(); requestAnimationFrame(loop); })();
     // 점검용: 사람 대신 끝까지 해 보기
@@ -276,9 +278,9 @@
       get active() { return !!(F && F.active && !F.ended); },
       info: () => ({ g: F.ids[F.gi], si: F.si, mode: F.mode, slots: F.slots.slice(), busy: F.busy, prog: F.prog, drag: !!F.drag }),
       handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = hOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
-      auto: async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); while (F && !F.ended) { if (F.mode === 'fold') { stepDone(); await sleep(30); } else { const i = F.slots.findIndex(x => !x); place(i); await sleep(1100); } } }
+      auto: async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)), me = F; while (F === me && !F.ended) { if (F.mode === 'fold') { stepDone(); await sleep(30); } else { const i = F.slots.findIndex(x => !x); place(i); await sleep(1100); } } }
     };
     if (window.R3) R3.debug = { kind: 'fold' };
-    cur = { m, st };
+    if (!opt) cur = { m, st };
   };
 })();

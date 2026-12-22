@@ -58,6 +58,16 @@ window.tidyBot = async function () {
     if (!q('.result')) { log.push('결과 화면이 안 나옴: ' + m.id); continue; }
     check('result ' + m.id);
   }
+  // 도감은 위의 미션만으로도 채워져야 해요 (입체 화면 포함)
+  if (DEX.count() < 20) log.push('도감이 잘 안 쌓임: ' + DEX.count());
+  // 타임어택: 과제 종류마다 한 번씩, 그다음 끝까지
+  showHub(); showRushIntro(); check('rush intro'); q('#go').click();
+  for (const k of ['ox', 'order', 'quiz', 'scrub', 'fold', 'sort']) {
+    const R = RUSH.run; RUSH.force(k); R.wait = 0.01; await until(() => R.last === k && !R.wait || R.wait <= 0, 3000); await sleep(300);
+    check('rush ' + k); const b = R.done; await R.solve(); await sleep(200); if (R.done !== b + 1) log.push('타임어택 과제 실패: ' + k); RUSH.force(null);
+  }
+  await RUSH.auto(10); if (!q('.result')) log.push('타임어택 결과 화면이 안 나옴'); else check('rush result');
+  DEX.show(); check('dex');
   showHub(); check('hub cleared');
   showBossIntro(); check('boss intro'); q('#go').click();
   for (let g = 0; g < 30 && !q('.result'); g++) {

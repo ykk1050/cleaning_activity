@@ -488,7 +488,7 @@ const R3 = (() => {
         addMiss(st); updHud(st, leftText()); SFX.bad(); W.shake = 0.7; W.goal = null;
         V.say('음… 여기는 아니야!'); setTip('bad', `❌ 음… 여기는 아니야! 힌트: ${it.o.hint || zc.desc}`); return;
       }
-      held = null; W.goal = null; W.arms = 0; it.done = true; left--; addScore(st);
+      held = null; W.goal = null; W.arms = 0; it.done = true; left--; addScore(st); DEX.add(m.id, it.o.n);
       showZones(false); tag.classList.add('hide');
       const P = zone.P, k = zone.n++, own = it.look.slot, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
       const from = it.g.position.clone(), to = new T.Vector3(P.x + s[0], s[1] + lift, P.z + s[2]);
