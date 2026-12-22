@@ -15,6 +15,8 @@ window.tidyBot = async function () {
   const check = name => { const o = over(); if (o) log.push('넘침 ' + name + ': ' + o); const s = small(); if (s) log.push('작은 버튼 ' + name + ': ' + s); };
   const ptr = (el, type, target) => { const r = el.getBoundingClientRect(); (target || el).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); };
   const tap = el => { ptr(el, 'pointerdown'); ptr(el, 'pointerup', window); };
+  // 2D 화면은 이번 판에 뽑힌 물건(여분·계절에 따라 바뀜)을 알아야 해요
+  let drawn = []; const draw0 = window.drawItems; window.drawItems = r => (drawn = draw0(r));
   showTitle(); check('title');
   for (const m of MISSIONS) {
     showHub(); check('hub');
@@ -39,7 +41,7 @@ window.tidyBot = async function () {
         for (let guard = 0; guard < 60; guard++) {
           const c = q('.card:not(.gone)'); if (!c) break;
           const name = c.querySelector('.cn').textContent;
-          const it = r.items.find(x => x.n === name || (x.prep && x.prep.n === name));
+          const it = drawn.find(x => x.n === name || (x.prep && x.prep.n === name));
           if (c.querySelector('.cp:not(.okp)')) { tap(c); await sleep(40); }
           if (!c.classList.contains('sel')) { tap(c); await sleep(40); }
           q(`.zone[data-z="${it.to}"]`).click(); await sleep(300);
