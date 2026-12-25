@@ -674,6 +674,7 @@
         slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], store: it => (it.look.g ? folded(it.look.c) : null) },
       hang: { x: -1.5, z: -4.45, w: 3.0, d: 0.9, ly: 3.05, build: F.rack, slots: [[-0.9, 2.4, 0], [0, 2.4, 0], [0.9, 2.4, 0]], store: it => (it.look.g ? hung(...it.look.g) : null) },
       fold: { x: 2.4, z: -4.45, w: 2.2, d: 1.0, ly: 2.35, build: F.shelf2, slots: [[-0.52, 1.46, 0.05], [0.52, 1.46, 0.05], [0, 0.76, 0.18]], store: it => (it.look.g ? folded(it.look.c) : null) },
+      guard: { x: -5.05, z: 0.7, w: 1.1, d: 1.3, ly: 1.7, grow: 0.8, build: g => { box(g, 1.0, 0.7, 1.2, '#b9a6e8', 0, 0.35, 0); box(g, 1.08, 0.08, 1.28, '#8f6be8', 0, 0.74, 0); }, slots: [[-0.2, 0.8, -0.25], [0.2, 0.8, 0.25]] },
       box: { x: 5.0, z: -1.4, w: 1.4, d: 1.4, ly: 1.75, grow: 0.85, build: F.divBox, slots: [[-0.3, 0.58, -0.3], [0.3, 0.58, 0.3], [0.3, 0.58, -0.3]], store: it => (it.look.g ? folded(it.look.c) : rolledSocks()) }
     },
     look: {
@@ -693,7 +694,10 @@
       '초록 면 티셔츠': cl('tee', '#6dbb72'),
       '면 반바지': cl('jeans', '#9fdcff', { h: 0.5 }),
       '짝 맞는 새 양말': { make: socks },
-      '속옷 한 벌': cl('tank', '#ffe3ea', { h: 0.6 })
+      '속옷 한 벌': cl('tank', '#ffe3ea', { h: 0.6 }),
+      // 나만의 옷장에서만 놓는 것
+      '방충제': { make: () => moth(false), stored: () => moth(true) },
+      '제습제': { make: dehumid }
     }
   }, {
     room: closetRoom, tip: '옷을 오래 입으려면 잘 돌봐야 해요. 옷과 물건을 알맞은 곳으로 보내요!', cheer: '옷장이 깔끔해졌어!',
@@ -714,7 +718,9 @@
       '커져서 못 입는 아빠의 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 }),
       '국물 튄 셔츠': cl('shirt', '#ffffff', { stains: 1 }),
       '찢어진 점퍼': cl('jacket', '#e8974a', { hole: 1 }),
-      '작아진 청바지': cl('jeans', '#4a6fb5', { w: 0.46, h: 0.52 })
+      '작아진 청바지': cl('jeans', '#4a6fb5', { w: 0.46, h: 0.52 }),
+      '빨아서 뽀송한 티셔츠': cl('tee', '#bfe9ff'),
+      '깨끗한 새 바지': cl('jeans', '#6b8fd0')
     }
   }];
 

@@ -339,9 +339,10 @@ const R3 = (() => {
     sortRound(st);
   }
   function sortRound(st) {
-    const m = st.m, r = resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
+    const m = st.m, free = st.free || null; // free: 나만의 옷장(어디에나 넣기·찾기·돌보기)
+    const r = free ? free.round : resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
     R3.season = r.season;
-    screen('r3d', VIEW_HTML + hudHtml(m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
+    screen('r3d', VIEW_HTML + hudHtml(free ? '나만의 옷장' : m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);
@@ -363,7 +364,7 @@ const R3 = (() => {
       return zones.some(q => Math.abs(x - q.P.x) < q.P.w / 2 + 0.32 && Math.abs(z - q.P.z) < q.P.d / 2 + 0.32);
     }
     const spots = shuffle((S.spawn || SPAWN).filter(p => !blocked(p[0], p[1]) && !zones.some(q => Math.abs(p[0] - q.P.x) < q.P.w / 2 + 0.9 && Math.abs(p[1] - q.P.z) < q.P.d / 2 + 0.9)));
-    const items = shuffle(drawItems(r)).map((o, i) => {
+    const items = shuffle(free ? free.items.slice() : drawItems(r)).map((o, i) => {
       const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
       const mark = label(SEASON[o.season] ? SEASON[o.season].e : o.today ? '⭐' : '!', SEASON[o.season] ? SEASON[o.season].c : o.today ? '#d9a21b' : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
@@ -378,11 +379,11 @@ const R3 = (() => {
       const b = { kind: 'bunny', g, gone: false, tx: g.position.x, tz: g.position.z, wait: k }; h.userData = b; hits.push(h); return b;
     });
 
-    let held = null, prep = null, left = items.length, ended = false, nearLabel = '';
+    let held = null, prep = null, left = items.length, ended = false, nearLabel = '', finding = null;
     const actBtn = $('#act'), tag = $('#tag');
     const leftText = () => `남은 물건 ${left}`;
     updHud(st, leftText());
-    setTip('', (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
+    setTip('', free ? free.tip : (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     V.anchor = () => me.g.position.clone().setY(held ? 4.3 : 2.8);
 
@@ -400,6 +401,7 @@ const R3 = (() => {
       SFX.pick(); showZones(true);
       tag.textContent = (SEASON[it.o.season] ? SEASON[it.o.season].e + ' ' : '') + it.name; tag.classList.remove('hide');
       if (!it.ready) beginPrep(it);
+      else if (free && free.picked) free.picked(it.o);
       else setTip('', `「${it.name}」${eul(it.name)} 들었어요. 어디에 두어야 할까요?`);
     }
     /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 · pull 끌어서 떼기 · drop 끌어다 놓기) ----- */
@@ -483,12 +485,13 @@ const R3 = (() => {
     function prepUp() { lastPrep = null; if (prep) prep.holding = false; }
     function place(zone) {
       const it = held; if (!it || prep) return;
-      if (zone.id !== it.o.to) {
+      const any = free && free.kind === 'place'; // 내 옷장은 어디에 넣든 내 마음
+      if (!any && zone.id !== it.o.to) {
         const zc = r.zones.find(z => z.id === it.o.to);
         addMiss(st); updHud(st, leftText()); SFX.bad(); W.shake = 0.7; W.goal = null;
         V.say('음… 여기는 아니야!'); setTip('bad', `❌ 음… 여기는 아니야! 힌트: ${it.o.hint || zc.desc}`); return;
       }
-      held = null; W.goal = null; W.arms = 0; it.done = true; left--; addScore(st); DEX.add(m.id, it.o.n);
+      held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (!any) { addScore(st); DEX.add(m.id, it.o.n); } else it.o.at = zone.id;
       showZones(false); tag.classList.add('hide');
       const P = zone.P, k = zone.n++, own = it.look.slot, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
       const from = it.g.position.clone(), to = new T.Vector3(P.x + s[0], s[1] + lift, P.z + s[2]);
@@ -500,12 +503,13 @@ const R3 = (() => {
         it.g.position.lerpVectors(from, to, t); it.g.position.y += Math.sin(t * Math.PI) * 1.3;
         it.g.scale.lerpVectors(s0, s1, t);
       }, () => {
-        V.burst(to.clone().setY(to.y + 0.5), zone.z.c, 16); SFX.ok(st.combo); W.hop = 0.5;
+        V.burst(to.clone().setY(to.y + 0.5), zone.z.c, 16); if (any) SFX.pick(); else SFX.ok(st.combo); W.hop = 0.5;
         if (P.vanish) V.tween(0.25, t => it.g.scale.setScalar(Math.max(0.001, 1 - t)), () => scene.remove(it.g));
         if (S.onPlace) S.onPlace(ctx, it, zone, left, items.length);
       });
-      V.say(['좋았어!', '반짝!', '제자리 찾았다!', '깔끔해!'][left % 4], 1.4);
-      setTip('ok', '⭕ ' + it.o.tip); updHud(st, leftText());
+      V.say(any ? '여기에 두자!' : ['좋았어!', '반짝!', '제자리 찾았다!', '깔끔해!'][left % 4], 1.4);
+      setTip('ok', any ? `「${it.name}」 → ${zone.z.name}` : '⭕ ' + it.o.tip); updHud(st, leftText());
+      if (left === 0 && free) { later(900, free.done); return; }
       if (left === 0) {
         ended = true; W.frozen = true;
         bunnies.forEach(b => { if (!b.gone) { b.gone = true; V.burst(b.g.position, '#bbb', 10); scene.remove(b.g); } });
@@ -528,7 +532,7 @@ const R3 = (() => {
     }
     function findNear() {
       let best = null, bd = 9;
-      if (held) zones.forEach(z => { const d = reach(z); if (canReach(z) && d < bd) { bd = d; best = z; } });
+      if (held || finding) zones.forEach(z => { const d = reach(z); if (canReach(z) && d < bd) { bd = d; best = z; } });
       else items.forEach(it => { if (it.done) return; const d = reach(it); if (canReach(it) && d < bd) { bd = d; best = it; } });
       return best;
     }
@@ -536,7 +540,7 @@ const R3 = (() => {
       if (ended) return;
       if (prep) return;
       const t = findNear(); if (!t) return;
-      if (t.kind === 'item') pickUp(t); else place(t);
+      if (t.kind === 'item') pickUp(t); else if (finding) finding(t.id); else place(t);
     }
     actBtn.onclick = act; W.onAct = act;
     W.bindStick($('#stick'), $('#knob'));
@@ -546,12 +550,12 @@ const R3 = (() => {
     view.addEventListener('pointerdown', e => {
       if (ended) return;
       if (prep) { prepDown(e); return; }
-      const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held) : true);
-      const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && held) || null;
+      const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held && !finding) : true);
+      const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && (held || finding)) || null;
       if (t && t.kind === 'bunny') return chaseBunny(t);
       if (t) {
         SFX.tap();
-        const go = () => { if (t.kind === 'item') { if (!held && !t.done) pickUp(t); } else place(t); };
+        const go = () => { if (t.kind === 'item') { if (!held && !t.done) pickUp(t); } else if (finding) finding(t.id); else place(t); };
         if (canReach(t)) return go();
         W.goTo(t.kind === 'zone' ? t.P.x : t.g.position.x, t.kind === 'zone' ? t.P.z : t.g.position.z, () => canReach(t), go);
         return;
@@ -600,9 +604,31 @@ const R3 = (() => {
       });
       if (S.step) S.step(ctx, dt);
       const t = prep || ended ? null : findNear();
-      const lb = prep ? '' : ended ? '' : t ? (t.kind === 'item' ? `✋ 줍기: ${t.name}` : `📥 놓기: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
+      const lb = prep ? '' : ended ? '' : t ? (t.kind === 'item' ? `✋ 줍기: ${t.name}` : `${finding ? '🔍 찾기' : '📥 놓기'}: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
       actBtn.style.display = t ? '' : 'none';
       if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
+    };
+
+    // 나만의 옷장에서 쓰는 손잡이
+    const home = new Map(items.map(it => [it, it.g.position.clone()]));
+    R3.sortApi = {
+      // 잘못 둔 것만 바닥으로 다시 꺼내요
+      takeBack(list) {
+        list.forEach((o, i) => {
+          const it = items.find(x => x.o === o); if (!it || !it.done) return;
+          const z = zones.find(q => q.id === o.at); if (z) z.n = Math.max(0, z.n - 1);
+          scene.remove(it.g); it.g.remove(it.model); it.model = it.look.make(); it.g.add(it.model);
+          it.g.position.copy(home.get(it)); it.g.scale.setScalar(it.look.size || 1.35); scene.add(it.g);
+          it.done = false; o.at = null; left++; it.mark.visible = true; it.shadow.visible = true; it.hit.visible = true;
+        });
+        updHud(st, leftText());
+      },
+      // 옷장 문을 닫고(넣은 것을 감추고) 기억해서 찾기
+      find(onZone) { finding = onZone; showZones(true); items.forEach(it => { if (it.done) it.g.visible = false; }); const l = $('#left'); if (l) l.remove(); },
+      reveal(o) { const it = items.find(x => x.o === o); if (!it) return; it.g.visible = true; V.burst(it.g.position.clone().setY(it.g.position.y + 0.6), '#ffd24a', 20); W.hop = 0.5; },
+      hide(o) { const it = items.find(x => x.o === o); if (it) it.g.visible = false; },
+      shake() { W.shake = 0.7; },
+      screen(id) { const z = zones.find(q => q.id === id), r = V.holder.getBoundingClientRect(), c = V.px(new T.Vector3(z.P.x, z.P.ly * 0.45, z.P.z)); return { x: r.left + c.x, y: r.top + c.y }; }
     };
 
     // 점검 봇용 손잡이
@@ -618,7 +644,7 @@ const R3 = (() => {
   }
 
   return {
-    ok, debug: null, SCENES: {}, sort: sortStart,
-    kit: { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML, SPAWN, eul }
+    ok, debug: null, SCENES: {}, sort: sortStart, sortRound,
+    sortApi: null, kit: { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML, SPAWN, eul }
   };
 })();

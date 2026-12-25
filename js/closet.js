@@ -1,5 +1,5 @@
 /* 나만의 옷장: 내 옷장을 직접 정리하고(①), 점검받고(②), 가족의 의뢰를 들어주고(③), 디지털 옷장으로 모아 봐요(④).
-   정리 기준과 옷은 「옷장 정리의 달인」 미션의 것을 그대로 씁니다. 3D·2D 어디서나 똑같이 도는 화면입니다. */
+   정리 기준과 옷은 「옷장 정리의 달인」 미션의 것을 그대로 씁니다. 입체 방에서는 캐릭터가 직접 옷을 넣고 찾아요. 입체가 안 되는 기기는 평면 화면으로 해요. */
 (function () {
   const CM = { id: 'closetplay', title: '나만의 옷장', type: 'closetplay' };
   const AREAS = ['top', 'hang', 'fold', 'box', 'guard'];
@@ -53,7 +53,91 @@
     return `<div class="zone cl-zone cl-${z.id}" data-z="${z.id}" style="--zc:${z.c}" role="button" tabindex="0"><div class="cl-zh"><span>${icon(z.e)}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small></div>${inner}</div>`;
   }
 
-  /* ① 내 옷장 정리하기 */
+  const three = () => typeof R3 !== 'undefined' && R3.ok();
+
+  /* ----- 입체 방 ----- */
+  function room(R, ri, free) {
+    R.m = mission(); R.ri = ri; R.free = free;
+    R3.sortRound(R);
+  }
+  function panel(html, cls) {
+    let p = $('#clPanel');
+    if (!p) { p = document.createElement('div'); p.id = 'clPanel'; $('.screen').appendChild(p); }
+    p.className = 'cl-over ' + (cls || ''); p.innerHTML = html; return p;
+  }
+  const walkUi = on => ['#stick', '#act'].forEach(q => { const el = $(q); if (el) el.classList.toggle('hide', !on); });
+  function place3(R) {
+    const round = { name: `${seasonText(R)} · ① 내 옷장 정리하기`, season: R.season, zones: R.zones };
+    room(R, 0, { kind: 'place', round, items: R.items, tip: '내 옷장이에요! 옷을 주워서 지금 어디에 두면 편할지 골라 넣어요.', done: () => check3(R) });
+    R.solve = solve3(R);
+  }
+  function solve3(R) {
+    return wrongFirst => {
+      R.items.filter(it => !it.at).forEach((it, k) => {
+        const to = wrongFirst && k === 0 ? (it.to === 'hang' ? 'fold' : 'hang') : it.to, d = R3.debug;
+        d.take(d.items.findIndex(x => x.o === it)); d.scrub(); d.put(to);
+      });
+    };
+  }
+  function check3(R) {
+    const bad = R.items.filter(it => it.at !== it.to);
+    score(R, bad);
+    walkUi(false);
+    panel(report(R, bad), 'report');
+    setTip(bad.length ? 'bad' : 'ok', bad.length ? '왜 불편해지는지 읽어 봐요. 고쳐도 되고, 그대로 두고 지내 볼 수도 있어요.' : '⭕ 잘 정리했어요!');
+    if (bad.length) $('#fix').onclick = () => { SFX.tap(); $('#clPanel').remove(); walkUi(true); R3.sortApi.takeBack(bad); R.solve = solve3(R); setTip('', '바닥에 다시 꺼냈어요. 알맞은 곳에 넣어 봐요.'); };
+    $('#req').onclick = () => { SFX.tap(); makeRequests(R); R.qi = 0; find3(R); };
+    R.solve = () => $('#req').click();
+  }
+  function find3(R) {
+    const finds = R.reqs.filter(q => q.kind === 'find');
+    let n = 0, tried = false, waiting = false;
+    walkUi(true); panel('', 'say');
+    const ask = () => {
+      const q = finds[n]; tried = false; waiting = false;
+      panel(`<div class="cl-say"><span class="ce">${icon(q.it.e)}</span><p><b>${q.who}</b> 「${esc(q.it.n)}」 어디 있지? 찾아 줄래? <small>(${n + 1}/${finds.length})</small></p></div>`, 'say');
+      setTip('', '내가 어디에 두었는지 기억해서 그 가구를 눌러요!');
+    };
+    const answer = id => {
+      if (waiting) return;
+      const q = finds[n];
+      if (id !== q.it.at) { tried = true; addMiss(R); SFX.bad(); R3.sortApi.shake(); setTip('bad', '여기에는 없어요. 다시 생각해 봐요!'); updHud(R); return; }
+      waiting = true; R3.sortApi.reveal(q.it);
+      const right = q.it.at === q.it.to;
+      if (!tried) R.score += right ? 150 : 80;
+      SFX.ok(n + 1); updHud(R); setTip(right ? 'ok' : 'bad', right ? '⭕ 바로 꺼냈어요! ' + q.it.tip : `찾긴 했는데… ${oops(q.it, q.it.at)}`);
+      later(right ? 2000 : 3200, () => { R3.sortApi.hide(q.it); n++; if (n < finds.length) ask(); else care3(R); });
+    };
+    R3.sortApi.find(answer);
+    ask();
+    R.solve = () => answer(finds[n].it.at);
+  }
+  function care3(R) {
+    const list = R.reqs.filter(q => q.kind === 'care');
+    const items = list.map(q => Object.assign({}, q.it, { to: q.it.to === 'keep' ? 'in' : q.it.to, who: q.who }));
+    const base = mission().rounds[1];
+    const zones = base.zones.map(z => (z.id === 'in' ? Object.assign({}, z, { name: '옷장 안', desc: '깨끗한 옷 보관' }) : z));
+    const round = { name: `${seasonText(R)} · ③ 가족의 옷 돌보기`, season: R.season, zones };
+    room(R, 1, { kind: 'care', round, items, tip: '가족의 옷을 주워서 어떻게 할지 알맞은 곳으로 보내요.', picked: o => setTip('', `${o.who}: 「${o.say || CARE[o.n]}」`), done: () => result(R) });
+    R.solve = () => { const d = R3.debug, i = d.items.findIndex(x => !x.done); if (i >= 0) { d.take(i); d.scrub(); d.put(d.items[i].o.to); } };
+  }
+
+  function score(R, bad) {
+    R.checks++;
+    if (R.checks === 1) { // 점수와 도감은 처음 정리한 것으로 매겨요
+      R.firstOk = R.items.length - bad.length; R.score += R.firstOk * 100;
+      R.items.filter(it => it.at === it.to && it.to !== 'guard').forEach(it => DEX.add('closet', it.n));
+    }
+    if (bad.length) SFX.bad(); else SFX.win();
+    updHud(R);
+  }
+  const report = (R, bad) => `<div class="cl-report">
+        <h2>${bad.length ? `고치면 좋은 곳 ${bad.length}군데` : '완벽한 옷장이에요! 🎉'}</h2>
+        <ul>${bad.map(it => `<li><span class="ce">${icon(it.e)}</span><div><b>${esc(it.n)}</b> : ${esc(zoneOf(R, it.at).name)} → <em>${esc(zoneOf(R, it.to).name)}</em><br>${esc(oops(it, it.at))}</div></li>`).join('') || '<li><span class="ce">✨</span><div>모든 옷이 알맞은 자리에 있어요. 어디에 두었는지 잘 기억해 두세요!</div></li>'}</ul>
+      </div>
+      <div class="row cl-row">${bad.length ? '<button class="btn alt" id="fix">✋ 다시 꺼내 고치기</button>' : ''}<button class="btn big" id="req">가족의 의뢰 받기 ▶</button></div>`;
+
+  /* ① 내 옷장 정리하기 (평면) */
   function place(R) {
     let sel = null;
     const rest = R.items.filter(it => !it.at);
@@ -86,17 +170,8 @@
   /* ② 점검받기 */
   function check(R) {
     const bad = R.items.filter(it => it.at !== it.to);
-    R.checks++;
-    if (R.checks === 1) { // 점수와 도감은 처음 정리한 것으로 매겨요
-      R.firstOk = R.items.length - bad.length; R.score += R.firstOk * 100;
-      R.items.filter(it => it.at === it.to && it.to !== 'guard').forEach(it => DEX.add('closet', it.n));
-    }
-    if (bad.length) SFX.bad(); else SFX.win();
-    screen('closetplay', hud(R, '② 점검받기') + `<div class="cl-report">
-        <h2>${bad.length ? `고치면 좋은 곳 ${bad.length}군데` : '완벽한 옷장이에요! 🎉'}</h2>
-        <ul>${bad.map(it => `<li><span class="ce">${icon(it.e)}</span><div><b>${esc(it.n)}</b> : ${esc(zoneOf(R, it.at).name)} → <em>${esc(zoneOf(R, it.to).name)}</em><br>${esc(oops(it, it.at))}</div></li>`).join('') || '<li><span class="ce">✨</span><div>모든 옷이 알맞은 자리에 있어요. 어디에 두었는지 잘 기억해 두세요!</div></li>'}</ul>
-      </div>
-      <div class="row cl-row">${bad.length ? '<button class="btn alt" id="fix">✋ 다시 꺼내 고치기</button>' : ''}<button class="btn big" id="req">가족의 의뢰 받기 ▶</button></div>`);
+    score(R, bad);
+    screen('closetplay', hud(R, '② 점검받기') + report(R, bad));
     bindPause(R);
     setTip(bad.length ? 'bad' : 'ok', bad.length ? '왜 불편해지는지 읽어 봐요. 고쳐도 되고, 그대로 두고 지내 볼 수도 있어요.' : '⭕ 잘 정리했어요!');
     if (bad.length) $('#fix').onclick = () => { SFX.tap(); bad.forEach(it => { it.at = null; }); place(R); };
@@ -172,7 +247,7 @@
   window.startCloset = function () {
     DEX.reset();
     run = newRun(); cur = { m: CM, st: run };
-    place(run);
+    if (three()) place3(run); else place(run);
   };
   window.showClosetIntro = function () {
     screen('intro', `<div class="card-big">
@@ -188,7 +263,7 @@
     get run() { return run; },
     async auto(wrong, onStep) {
       const sleep = ms => new Promise(r => setTimeout(r, ms)), R = run;
-      for (let k = 0; k < 20 && run === R && !R.over; k++) { if (onStep) onStep(); R.solve(wrong !== false); await sleep(120); }
+      for (let k = 0; k < 150 && run === R && !R.over; k++) { if (onStep) onStep(); R.solve(wrong !== false); await sleep(k < 2 ? 1500 : 250); }
     }
   };
 })();
