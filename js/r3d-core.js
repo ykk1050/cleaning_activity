@@ -519,7 +519,7 @@ const R3 = (() => {
       if (b.gone) return;
       const near = () => Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z) < 1.2;
       if (near()) return popBunny(b);
-      SFX.tap(); W.goTo(b.g.position.x, b.g.position.z, near, () => popBunny(b)); W.goal.bunny = b;
+      SFX.tap(); W.goTo(b.g.position.x, b.g.position.z, near, () => popBunny(b)); W.goal.bunny = b; b.goal = W.goal;
     }
     function popBunny(b) {
       if (b.gone) return;
@@ -589,6 +589,8 @@ const R3 = (() => {
       }
       items.forEach(it => { if (!it.done && it !== held) { it.mark.visible = !prep; it.mark.position.y = 1.1 + Math.sin(time * 4 + it.i) * 0.12; } });
       zones.forEach(z => { if (z.ring.visible) z.ring.material.opacity = 0.45 + Math.sin(time * 6) * 0.35; });
+      // 가구에 막혀 걷기를 멈춘 곳이 먼지 가까이면 거기서 없애요 (눌렀는데 아무 일도 없지 않게)
+      bunnies.forEach(b => { if (b.goal && W.goal !== b.goal) { b.goal = null; if (!W.goal && !W.move.x && !W.move.y && Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z) < 2.6) popBunny(b); } });
       bunnies.forEach(b => {
         if (b.gone || (W.goal && W.goal.bunny === b)) return;
         b.wait -= dt;
