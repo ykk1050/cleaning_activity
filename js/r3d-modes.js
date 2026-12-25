@@ -166,7 +166,7 @@
     }
     [[-3.0, 2.0], [2.8, -1.6], [0.6, -0.7], [-2.0, 4.0], [2.6, 2.0]].forEach(q => addPile(q[0], q[1]));
     [[-1.0, -2.3], [1.4, 3.7], [-3.6, 0.2], [3.9, 0.3]].forEach(q => {
-      const mt = mat('#7a5c3e', false, 0.55); mt.transparent = true;
+      const mt = mat('#7a5c3e', false, 0.55).clone(); // 재료를 함께 쓰면 하나만 닦아도 다 같이 흐려져요
       const g = disc(scene, 0.5, mt, q[0], 0.014, q[1]); g.scale.set(1.2, 0.8, 1); g.rotation.z = Math.random() * 3;
       stains.push({ g, mt, x: q[0], z: q[1], gone: false, prog: 0 });
     });
