@@ -70,6 +70,9 @@ window.tidyBot = async function () {
   }
   await RUSH.auto(10); if (!q('.result')) log.push('타임어택 결과 화면이 안 나옴'); else check('rush result');
   DEX.show(); check('dex');
+  // 나만의 옷장: 첫 옷을 일부러 틀리게 두고 끝까지
+  showHub(); showClosetIntro(); check('closet intro'); q('#go').click(); check('closet place');
+  await CLOSET.auto(true, () => check('closet play')); await sleep(200); if (!q('.cl-digital')) log.push('나만의 옷장 결과 화면이 안 나옴'); else check('closet result');
   showHub(); check('hub cleared');
   showBossIntro(); check('boss intro'); q('#go').click();
   for (let g = 0; g < 30 && !q('.result'); g++) {

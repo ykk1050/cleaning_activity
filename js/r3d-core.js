@@ -514,6 +514,13 @@ const R3 = (() => {
         later(3300, () => { if (more) { st.ri++; if (m.rounds[st.ri].type === 'fold') foldRound(st); else sortRound(st); } else finish(m, st); });
       }
     }
+    // 먼지 뭉치를 누르면 캐릭터가 걸어가서 없애요 (가는 동안 먼지는 가만히 있어요)
+    function chaseBunny(b) {
+      if (b.gone) return;
+      const near = () => Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z) < 1.2;
+      if (near()) return popBunny(b);
+      SFX.tap(); W.goTo(b.g.position.x, b.g.position.z, near, () => popBunny(b)); W.goal.bunny = b;
+    }
     function popBunny(b) {
       if (b.gone) return;
       b.gone = true; scene.remove(b.g); st.score += 50; updHud(st, leftText()); SFX.hit();
@@ -541,7 +548,7 @@ const R3 = (() => {
       if (prep) { prepDown(e); return; }
       const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held) : true);
       const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && held) || null;
-      if (t && t.kind === 'bunny') return popBunny(t);
+      if (t && t.kind === 'bunny') return chaseBunny(t);
       if (t) {
         SFX.tap();
         const go = () => { if (t.kind === 'item') { if (!held && !t.done) pickUp(t); } else place(t); };
@@ -583,7 +590,7 @@ const R3 = (() => {
       items.forEach(it => { if (!it.done && it !== held) { it.mark.visible = !prep; it.mark.position.y = 1.1 + Math.sin(time * 4 + it.i) * 0.12; } });
       zones.forEach(z => { if (z.ring.visible) z.ring.material.opacity = 0.45 + Math.sin(time * 6) * 0.35; });
       bunnies.forEach(b => {
-        if (b.gone) return;
+        if (b.gone || (W.goal && W.goal.bunny === b)) return;
         b.wait -= dt;
         const dx = b.tx - b.g.position.x, dz = b.tz - b.g.position.z, d = Math.hypot(dx, dz);
         if (d > 0.1) { b.g.position.x += dx / d * dt * 1.3; b.g.position.z += dz / d * dt * 1.3; b.g.position.y = Math.abs(Math.sin(time * 9)) * 0.18; b.g.rotation.y = Math.atan2(dx, dz); }
@@ -598,6 +605,7 @@ const R3 = (() => {
 
     // 점검 봇용 손잡이
     R3.debug = {
+      bunny() { const b = bunnies.find(x => !x.gone); if (!b) return null; const r = V.holder.getBoundingClientRect(), c = V.px(b.g.position.clone().setY(0.3)); return { x: r.left + c.x, y: r.top + c.y, dist: Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z), left: bunnies.filter(x => !x.gone).length }; },
       kind: 'sort', items, zones, me,
       take(i) { if (!held && !items[i].done) { me.g.position.set(items[i].g.position.x, 0, items[i].g.position.z); pickUp(items[i]); } },
       scrub() { while (prep) addPrep(0.2); },

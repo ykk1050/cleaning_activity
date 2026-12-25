@@ -155,6 +155,35 @@
       ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(40,30,20,.35)'; ctx.stroke();
     }
     function drawLayers(layers, g, shadow) { layers.forEach(l => drawLayer(l, g, shadow)); }
+    // 갠 옷은 앞이 보이게: 깃·단추·허리단처럼 앞에만 있는 것을 그려요
+    function drawFront(id, x, y, w, h) {
+      const g = GARMENTS[id], cx = x + w / 2, u = Math.min(w, h);
+      const shape = (pts, fill) => { ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+      const dot = (px0, py0, r, fill) => { ctx.beginPath(); ctx.arc(px0, py0, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
+      ctx.save(); ctx.strokeStyle = 'rgba(40,30,20,.45)'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = g.c; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+      if (id === 'shirt') {
+        shape([[cx - w * 0.04, y], [cx + w * 0.04, y], [cx + w * 0.04, y + h], [cx - w * 0.04, y + h]], g.d);
+        shape([[cx - w * 0.26, y], [cx, y + u * 0.2], [cx - w * 0.04, y]], g.b); shape([[cx + w * 0.26, y], [cx, y + u * 0.2], [cx + w * 0.04, y]], g.b);
+        for (let k = 1; k <= 3; k++) dot(cx, y + u * 0.2 + (h - u * 0.2) * k / 4, u * 0.028, '#fff');
+        shape([[x + w * 0.14, y + h * 0.4], [x + w * 0.34, y + h * 0.4], [x + w * 0.34, y + h * 0.58], [x + w * 0.14, y + h * 0.58]], g.c);
+      } else if (id === 'tee' || id === 'sweat') {
+        ctx.beginPath(); ctx.ellipse(cx, y, w * 0.2, u * 0.16, 0, 0, Math.PI); ctx.fillStyle = g.d; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, y, w * 0.13, u * 0.09, 0, 0, Math.PI); ctx.fillStyle = g.b; ctx.fill(); ctx.stroke();
+        dot(cx, y + h * 0.55, u * 0.14, id === 'tee' ? '#e8635a' : '#fff');
+      } else {
+        const band = h * 0.15;
+        shape([[x, y], [x + w, y], [x + w, y + band], [x, y + band]], g.d);
+        shape([[cx - w * 0.02, y + band], [cx + w * 0.02, y + band], [cx + w * 0.02, y + h * 0.6], [cx - w * 0.02, y + h * 0.6]], g.d);
+        if (id === 'jeans') {
+          dot(cx, y + band / 2, u * 0.045, '#ffd24a');
+          [-1, 1].forEach(d => { ctx.beginPath(); ctx.arc(cx + d * w * 0.5, y + band, u * 0.28, d < 0 ? 0 : Math.PI / 2, d < 0 ? Math.PI / 2 : Math.PI); ctx.stroke(); });
+        } else {
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; [-1, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(cx, y + band * 0.5); ctx.lineTo(cx + d * w * 0.1, y + band + h * 0.2); ctx.stroke(); });
+        }
+      }
+      ctx.restore();
+    }
     function drawBox(g) {
       const bx = W * 0.1, bw = W * 0.8, bh = H * 0.34, by = H - bh - H * 0.05, sw = bw / 3;
       ctx.fillStyle = '#e7d3b0'; ctx.strokeStyle = '#a88a5a'; ctx.lineWidth = 3;
@@ -164,7 +193,7 @@
         ctx.fillStyle = F.mode === 'store' && !F.slots[i] ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.25)';
         ctx.fillRect(sx + 6, by + 6, sw - 12, bh - 12);
         const s = F.slots[i];
-        if (s) { const gg = GARMENTS[s]; const pw = Math.min(sw - 26, bh * 0.45), ph = bh * 0.78; ctx.fillStyle = gg.c; ctx.fillRect(sx + (sw - pw) / 2, by + bh - 8 - ph, pw, ph); ctx.fillStyle = gg.b; ctx.fillRect(sx + (sw - pw) / 2, by + bh - 8 - ph, pw, 7); ctx.strokeStyle = 'rgba(40,30,20,.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(sx + (sw - pw) / 2, by + bh - 8 - ph, pw, ph); }
+        if (s) { const pw = Math.min(sw - 26, bh * 0.66), ph = bh * 0.78; drawFront(s, sx + (sw - pw) / 2, by + bh - 8 - ph, pw, ph); }
       }
       ctx.fillStyle = '#7a5a2e'; ctx.font = `800 ${Math.max(14, H * 0.035)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('칸막이 상자', bx + bw / 2, by - 10);
       return { bx, by, bw, bh, sw };
@@ -192,10 +221,10 @@
       } else {
         const bx = drawBox(g);
         const p = F.piece; if (p) {
-          const pw = p.w * S * 0.9, ph = p.h * S * 0.9, cx = p.x, cy = p.y;
+          const pw = p.w * S * 0.9, ph = p.h * S * 0.9;
           ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 10 * dpr; ctx.shadowOffsetY = 4 * dpr;
-          ctx.translate(cx, cy); ctx.fillStyle = g.c; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); ctx.restore();
-          ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = 'rgba(40,30,20,.45)'; ctx.lineWidth = 1.5; ctx.strokeRect(-pw / 2, -ph / 2, pw, ph); ctx.fillStyle = g.b; ctx.fillRect(-pw / 2, -ph / 2, pw, Math.min(7, ph * 0.2)); ctx.restore();
+          ctx.fillStyle = g.c; ctx.fillRect(p.x - pw / 2, p.y - ph / 2, pw, ph); ctx.restore();
+          drawFront(F.ids[F.gi], p.x - pw / 2, p.y - ph / 2, pw, ph);
           F.box = bx;
         }
       }

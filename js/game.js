@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.029';
+const VERSION = 'v1.030';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -14,7 +14,7 @@ const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /* ---------- 저장 (막혀 있어도 게임은 계속) ---------- */
 function loadSave() {
-  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {}, dex: {}, rush: { best: 0 } };
+  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } };
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(d, j); } catch (e) { /* 저장 불가 */ }
   return d;
 }
@@ -168,8 +168,8 @@ function openMenu(ctx) {
     else if (a === 'retry') { if (cur) startMission(cur.m, true); }
     else if (a === 'hub') showHub();
     else if (a === 'title') showTitle();
-    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별, 꾸미기 보상, 도감, 타임어택 기록이 사라져요.</small>', () => {
-      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {}, dex: {}, rush: { best: 0 } }; store(); showTitle();
+    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별, 꾸미기 보상, 도감, 타임어택·옷장 기록이 사라져요.</small>', () => {
+      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } }; store(); showTitle();
     }, () => openMenu(ctx));
   });
 }
@@ -356,7 +356,7 @@ function showHub(decoMode) {
       <div class="mlist">
         ${MISSIONS.map(m => `<button class="mbtn${starsOf(m.id) ? ' done' : ''}" data-m="${m.id}"><span class="me">${m.icon}</span><span class="mt">${esc(m.title)}</span><span class="ms">${starText(starsOf(m.id))}</span></button>`).join('')}
         <button class="mbtn boss${bossOpen ? '' : ' locked'}" data-m="boss"><span class="me">${bossOpen ? '👑' : '🔒'}</span><span class="mt">${bossOpen ? '먼지 대왕과 결전!' : '먼지 대왕 (미션 6개를 모두 끝내면 열려요)'}</span><span class="ms">${save.boss ? '🏅' : ''}</span></button>
-        <div class="mrow"><button class="mbtn extra" data-m="rush"><span class="me">⏱️</span><span class="mt">타임어택<small>${save.rush && save.rush.best ? '최고 ' + save.rush.best : '도전!'}</small></span></button><button class="mbtn extra" data-m="dex"><span class="me">📖</span><span class="mt">정리 도감<small>${DEX.count()}/${DEX.catalog().length}</small></span></button></div>
+        <div class="mrow"><button class="mbtn extra" data-m="closetplay"><span class="me">👕</span><span class="mt">나의 옷장<small>${save.closet && save.closet.best ? '최고 ' + save.closet.best : '정리하기'}</small></span></button><button class="mbtn extra" data-m="rush"><span class="me">⏱️</span><span class="mt">타임어택<small>${save.rush && save.rush.best ? '최고 ' + save.rush.best : '도전!'}</small></span></button><button class="mbtn extra" data-m="dex"><span class="me">📖</span><span class="mt">정리 도감<small>${DEX.count()}/${DEX.catalog().length}</small></span></button></div>
       </div>
       <div class="rewards" aria-label="꾸미기 보상">${REWARDS.map(r => `<span class="rw${total >= r.n ? ' on' : ''}" title="${esc(r.name)}">${total >= r.n ? r.e : '🎁'}<small>★${r.n}</small></span>`).join('')}</div>
       <p class="p-next">${next ? `별을 ${next.n - total}개 더 모으면 「${esc(next.name)}」이(가) 생겨요!` : '꾸미기 보상을 모두 모았어요! 🎉'}</p>`}
@@ -377,6 +377,7 @@ function showHub(decoMode) {
   const open = id => {
     if (id === 'boss') { if (bossOpen) showBossIntro(); else { const h = $('.p-hint'); h.textContent = '🔒 미션 6개를 모두 끝내면 먼지 대왕과 겨룰 수 있어요!'; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); } return; }
     if (id === 'rush') return showRushIntro();
+    if (id === 'closetplay') return showClosetIntro();
     if (id === 'dex') return DEX.show();
     showIntro(MISSIONS.find(m => m.id === id));
   };
@@ -398,6 +399,7 @@ function showIntro(m) {
 }
 function startMission(m) {
   if (m.id === 'rush') return startRush();
+  if (m.id === 'closetplay') return startCloset();
   DEX.reset();
   if (m.quiz) m.qz = shuffle(m.quiz).slice(0, 3);
   if (m.id === 'boss') return startBoss();

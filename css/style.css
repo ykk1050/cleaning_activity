@@ -340,3 +340,49 @@ h1,h2,h3,p,ul{margin:0}
 /* 작은 화면에서도 누를 곳은 손가락 크기(44px) 이상 */
 .mbtn,.mrow .mbtn,.portrait .mbtn,.btn,.dex-tab,.ibtn{min-height:max(2.75rem,44px)}
 .ibtn{min-width:44px}
+
+/* ----- 나만의 옷장 ----- */
+.mrow{grid-template-columns:1fr 1fr 1fr;gap:.4rem}
+.mrow .mbtn{gap:.35rem;padding-left:.45rem;padding-right:.3rem;font-size:1rem;word-break:keep-all}
+.cl-tray{flex:none;display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;min-height:5.4rem;touch-action:none}
+.cl-tray .card{width:6.9rem;height:5.2rem;gap:.1rem;padding:.2rem}
+.cl-tray .card .ce{font-size:2rem}
+.cl-tray .card .ce .svgi{width:2.2rem;height:2.2rem}
+.cl-tray .card .cn{font-size:.85rem;line-height:1.1}
+.cl-done{align-self:center;font-weight:800;color:#6a48c4}
+.cl-closet{flex:1;min-height:0;display:grid;gap:.45rem;padding:.55rem;border-radius:1.2rem;background:#e9a85c;grid-template-columns:1.25fr 1.25fr 1fr;grid-template-rows:1fr 1.25fr 1.25fr;grid-template-areas:'top top top' 'hang fold box' 'hang fold guard'}
+.zone.cl-zone{min-height:0;min-width:0;border-width:.2rem;border-radius:.9rem;padding:.3rem .4rem;background:#fff8ea;overflow:hidden;cursor:pointer}
+.cl-top{grid-area:top}.cl-hang{grid-area:hang}.cl-fold{grid-area:fold}.cl-box{grid-area:box}.cl-guard{grid-area:guard}
+.cl-zh{display:flex;align-items:center;justify-content:center;gap:.35rem;flex-wrap:wrap;line-height:1.15}
+.cl-zh small{font-size:.8rem;color:#8a7458}
+.cl-in{flex:1;min-height:0;width:100%;display:flex;flex-wrap:wrap;gap:.25rem;justify-content:center;align-content:center;overflow:auto;font-size:1.6rem}
+.cl-got{min-width:max(2.9rem,44px);min-height:max(2.9rem,44px);border:0;border-radius:.7rem;background:#fff;box-shadow:0 .15rem 0 #e3d1ad;font:inherit;font-size:1.3rem;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.15rem .3rem}
+.cl-got small{font-size:.62rem;max-width:5.2rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cl-got .svgi{width:1.5rem;height:1.5rem}
+.cl-closet.closed .cl-zone.right{background:#e6f8ee}
+.cl-found{font-size:3rem}
+.cl-go{flex:none;align-self:center}
+.cl-go:disabled{opacity:.55}
+.cl-row{flex:none;justify-content:center}
+.cl-report{flex:1;min-height:0;overflow:auto;background:#fff;border-radius:1.2rem;padding:.8rem 1.2rem;touch-action:pan-y}
+.cl-report h2{color:#6a48c4;margin:0 0 .5rem}
+.cl-report ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.cl-report li{display:flex;gap:.8rem;align-items:center;line-height:1.4}
+.cl-report li .ce{font-size:2rem}
+.cl-report em{font-style:normal;font-weight:900;color:#2f9c7f}
+.cl-say{flex:none;display:flex;gap:1rem;align-items:center;justify-content:center;background:#fff;border-radius:1.2rem;padding:.6rem 1.2rem;font-size:1.25rem}
+.cl-say .ce{font-size:2.8rem}
+.cl-say b{background:#f3edff;border-radius:.7rem;padding:.1rem .6rem;margin-right:.4rem;color:#6a48c4}
+.cl-choices{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:.8rem;align-content:center;max-width:46rem;width:100%;align-self:center}
+.cl-choices .btn{min-height:6rem;font-size:1.3rem;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cl-choices .btn span{font-size:2.2rem}
+.cl-choices .btn.right{outline:.35rem solid #4fc79a}
+.card-big.cl-res{max-width:64rem;width:100%;max-height:100%;overflow:auto;touch-action:pan-y}
+.cl-digital{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;text-align:center}
+.cl-digital>div{background:#f4f7ff;border-radius:.9rem;padding:.4rem}
+.cl-digital em{font-style:normal;color:#6a48c4}
+.cl-digital p{display:flex;flex-wrap:wrap;gap:.3rem;justify-content:center;margin:.3rem 0 0}
+.cl-digital span{display:flex;flex-direction:column;align-items:center;font-size:1.5rem;width:4.6rem}
+.cl-digital small{font-size:.66rem;line-height:1.1;word-break:keep-all}
+.portrait .cl-closet{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1.3fr 1.3fr 1fr;grid-template-areas:'top top' 'hang fold' 'hang fold' 'box guard'}
+.portrait .cl-digital{grid-template-columns:1fr 1fr}

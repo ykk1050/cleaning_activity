@@ -711,7 +711,7 @@
       '제습제': { make: dehumid, slot: [-0.85, 0.1, 0.15] },
       '방충제': { make: () => moth(false), stored: () => moth(true), slot: [0.95, 2.1, 0.08] },
       '작아진 깨끗한 티셔츠': Object.assign(cl('tee', '#ffd24a', { w: 0.46, h: 0.52 }), {}),
-      '아빠의 큰 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 }),
+      '커져서 못 입는 아빠의 셔츠': cl('shirt', '#6c8cf5', { w: 0.74, h: 0.86 }),
       '국물 튄 셔츠': cl('shirt', '#ffffff', { stains: 1 }),
       '찢어진 점퍼': cl('jacket', '#e8974a', { hole: 1 }),
       '작아진 청바지': cl('jeans', '#4a6fb5', { w: 0.46, h: 0.52 })
