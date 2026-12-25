@@ -1,5 +1,5 @@
 /* 옷 개기 연습: 점선을 따라 손잡이를 끌어서 옷을 접고, 다 갠 옷은 칸막이 상자에 세워 넣어요.
-   화면 위에 그리는 2D 놀이라서 3D·2D 어디서나 똑같이 돌아요. 접는 순서는 직접 쓴 말이에요. */
+   입체 화면(fold3d.js)에서 천이 넘어가고, 입체가 안 되는 기기는 평면 그림으로 해요. 접는 순서는 직접 쓴 말이에요. */
 (function () {
   // 옷 그림은 가로·세로 100칸짜리 도화지에 그려요. ax: v=세로선(왼쪽·오른쪽으로 접기), h=가로선(위·아래로 접기)
   const GARMENTS = {
@@ -129,13 +129,17 @@
       <aside class="fold-side"><h3 id="fName"></h3><ol id="fSteps"></ol><p class="fold-box-help">다 개면 칸막이 상자에 <b>세워서</b> 넣어요. 한눈에 보이고 꺼내기 쉬워요!</p></aside>
       <div class="fold-stage" id="fStage"><canvas id="fc"></canvas></div></div>`);
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
-    const cv = $('#fc'), ctx = cv.getContext('2d'), stage = $('#fStage');
+    const stage = $('#fStage'), three = !!(window.Fold3D && typeof R3 !== 'undefined' && R3.ok());
+    if (three) $('#fc').remove();
+    const cv = three ? stage : $('#fc'), ctx = three ? null : $('#fc').getContext('2d');
+    let B = null;
     const ids = pick3().slice(0, TOTAL);
     F = { active: true, gi: 0, si: 0, mode: 'fold', layers: null, prog: 0, drag: null, slots: [null, null, null], ids, piece: null, busy: false, ended: false };
     st.score = st.score || 0;
     let W = 0, H = 0, S = 1, ox = 0, oy = 0, dpr = 1;
     const garment = () => GARMENTS[F.ids[F.gi]];
     function resize() {
+      if (three) return draw();
       const r0 = stage.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
       W = Math.max(200, Math.floor(r0.width)); H = Math.max(200, Math.floor(r0.height));
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -143,8 +147,8 @@
       draw();
     }
     const px = p => [ox + p[0] * S, oy + p[1] * S];
-    const toUnits = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - ox) / S, (e.clientY - b.top - oy) / S]; };
-    const toPx = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const toUnits = e => { if (B) return B.units(e); const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - ox) / S, (e.clientY - b.top - oy) / S]; };
+    const toPx = e => { if (B) { const q = B.point(e); return [q.x, q.y]; } const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     function polyPath(pts) { ctx.beginPath(); pts.forEach((p, i) => { const q = px(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); }
     function drawLayer(l, g, shadow) {
       if (l.kind === 'det' && l.flip) return;
@@ -156,7 +160,7 @@
     }
     function drawLayers(layers, g, shadow) { layers.forEach(l => drawLayer(l, g, shadow)); }
     // 갠 옷은 앞이 보이게: 깃·단추·허리단처럼 앞에만 있는 것을 그려요
-    function drawFront(id, x, y, w, h) {
+    function drawFront(ctx, id, x, y, w, h) {
       const g = GARMENTS[id], cx = x + w / 2, u = Math.min(w, h);
       const shape = (pts, fill) => { ctx.beginPath(); pts.forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q[0], q[1])); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
       const dot = (px0, py0, r, fill) => { ctx.beginPath(); ctx.arc(px0, py0, r, 0, 7); ctx.fillStyle = fill; ctx.fill(); ctx.stroke(); };
@@ -193,13 +197,14 @@
         ctx.fillStyle = F.mode === 'store' && !F.slots[i] ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.25)';
         ctx.fillRect(sx + 6, by + 6, sw - 12, bh - 12);
         const s = F.slots[i];
-        if (s) { const pw = Math.min(sw - 26, bh * 0.66), ph = bh * 0.78; drawFront(s, sx + (sw - pw) / 2, by + bh - 8 - ph, pw, ph); }
+        if (s) { const pw = Math.min(sw - 26, bh * 0.66), ph = bh * 0.78; drawFront(ctx, s, sx + (sw - pw) / 2, by + bh - 8 - ph, pw, ph); }
       }
       ctx.fillStyle = '#7a5a2e'; ctx.font = `800 ${Math.max(14, H * 0.035)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('칸막이 상자', bx + bw / 2, by - 10);
       return { bx, by, bw, bh, sw };
     }
     function draw() {
       if (!F.layers) return;
+      if (B) return B.draw();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const g = garment();
       if (F.mode === 'fold') {
@@ -224,7 +229,7 @@
           const pw = p.w * S * 0.9, ph = p.h * S * 0.9;
           ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 10 * dpr; ctx.shadowOffsetY = 4 * dpr;
           ctx.fillStyle = g.c; ctx.fillRect(p.x - pw / 2, p.y - ph / 2, pw, ph); ctx.restore();
-          drawFront(F.ids[F.gi], p.x - pw / 2, p.y - ph / 2, pw, ph);
+          drawFront(ctx, F.ids[F.gi], p.x - pw / 2, p.y - ph / 2, pw, ph);
           F.box = bx;
         }
       }
@@ -247,12 +252,13 @@
       F.layers = applyFold(F.layers, s); F.prog = 0; F.si++; SFX.pick(); st.score += 20; updHud(st);
       if (F.si >= g.steps.length) {
         F.mode = 'store'; const b = bounds(F.layers);
-        F.piece = { w: b.w, h: b.h, x: W / 2, y: H * 0.3 }; sideList(); draw();
+        F.piece = Object.assign({ w: b.w, h: b.h }, B ? B.home() : { x: W / 2, y: H * 0.3 }); sideList(); draw();
         setTip('ok', '⭕ 잘 갰어요! 이제 칸막이 상자에 세워서 넣어요. 끌어다 놓거나, 빈 칸을 눌러요.');
       } else { sideList(); draw(); setTip('', g.steps[F.si].flip ? '🔄 이제 뒤집어요! 가운데 동그란 버튼을 눌러요.' : '👍 좋아요! 다음 점선도 접어 봐요.'); }
     }
     function place(i) {
       if (F.mode !== 'store' || F.slots[i] || F.busy || F.ended) return;
+      if (B) B.remember(i);
       F.slots[i] = F.ids[F.gi]; F.piece = null; SFX.ok(F.gi + 1); st.score += 100; updHud(st); F.gi++;
       if (F.gi >= TOTAL) {
         F.ended = true; F.mode = 'store'; draw(); $('#fName').textContent = '🎉 다 갰어요!'; $('#fSteps').innerHTML = '';
@@ -271,7 +277,8 @@
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
         F.drag = { u0: u, h, s };
       } else if (F.piece) {
-        const p = toPx(e), pc = F.piece; if (Math.abs(p[0] - pc.x) > pc.w * S * 0.6 + 14 || Math.abs(p[1] - pc.y) > pc.h * S * 0.6 + 14) {
+        const p = toPx(e), pc = F.piece; if (B ? !B.hitPiece({ x: p[0], y: p[1] }, pc) : Math.abs(p[0] - pc.x) > pc.w * S * 0.6 + 14 || Math.abs(p[1] - pc.y) > pc.h * S * 0.6 + 14) {
+          if (B) { const i = B.slotOf({ x: p[0], y: p[1] }); if (i >= 0) place(i); return; }
           const bx = F.box, i = bx ? Math.floor((p[0] - bx.bx) / bx.sw) : -1; if (i >= 0 && i < 3 && p[1] > bx.by) place(i); return;
         }
         try { cv.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
@@ -292,21 +299,22 @@
         if (F.prog > 0.55) { const from = F.prog; tween(160, t => { F.prog = from + (1 - from) * t; }, stepDone); }
         else { const from = F.prog; if (from > 0.05) setTip('bad', '조금 더 끌어서 점선을 넘겨 줘요!'); tween(140, t => { F.prog = from * (1 - t); }); }
       } else {
-        const bx = F.box, pc = F.piece, i = bx ? Math.floor((pc.x - bx.bx) / bx.sw) : -1;
-        if (i >= 0 && i < 3 && pc.y > bx.by - H * 0.12 && !F.slots[i]) place(i);
-        else { SFX.bad(); setTip('bad', '빈 칸 위에 놓아 줘요!'); const x0 = pc.x, y0 = pc.y; tween(180, t => { pc.x = x0 + (W / 2 - x0) * t; pc.y = y0 + (H * 0.3 - y0) * t; }); }
+        const bx = F.box, pc = F.piece, i = B ? B.slotOf(pc) : bx && pc.y > bx.by - H * 0.12 ? Math.floor((pc.x - bx.bx) / bx.sw) : -1;
+        if (i >= 0 && i < 3 && !F.slots[i]) place(i);
+        else { SFX.bad(); setTip('bad', '빈 칸 위에 놓아 줘요!'); const x0 = pc.x, y0 = pc.y; tween(180, t => { const h0 = B ? B.home() : { x: W / 2, y: H * 0.3 }; pc.x = x0 + (h0.x - x0) * t; pc.y = y0 + (h0.y - y0) * t; }); }
       }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     const onResize = () => { if (cv.isConnected) resize(); else window.removeEventListener('resize', onResize); };
     window.addEventListener('resize', onResize);
+    if (three) B = Fold3D(stage, { F, garment, split, rs, hOf, bounds, drawFront, GARMENTS });
     resize(); startGarment(); setTimeout(resize, 120);
-    (function loop() { if (!F || F.ended || !document.body.contains(cv)) return; if (F.mode === 'fold' && F.prog < 0.02 && !F.busy) draw(); requestAnimationFrame(loop); })();
+    (function loop() { if (three || !F || F.ended || !document.body.contains(cv)) return; if (F.mode === 'fold' && F.prog < 0.02 && !F.busy) draw(); requestAnimationFrame(loop); })();
     // 점검용: 사람 대신 끝까지 해 보기
     window.FOLD = {
       get active() { return !!(F && F.active && !F.ended); },
       info: () => ({ g: F.ids[F.gi], si: F.si, mode: F.mode, slots: F.slots.slice(), busy: F.busy, prog: F.prog, drag: !!F.drag }),
-      handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = hOf(F.layers, s), b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
+      handle: () => { if (F.mode !== 'fold') return null; const s = rs(F.layers, garment().steps[F.si]), h = hOf(F.layers, s); if (B) return B.handleScreen(h); const b = cv.getBoundingClientRect(); return { x: b.left + ox + h.pos[0] * S, y: b.top + oy + h.pos[1] * S, dir: h.dir, dist: h.dist * S, S }; },
       auto: async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)), me = F; while (F === me && !F.ended) { if (F.mode === 'fold') { stepDone(); await sleep(30); } else { const i = F.slots.findIndex(x => !x); place(i); await sleep(1100); } } }
     };
     if (window.R3) R3.debug = { kind: 'fold' };
