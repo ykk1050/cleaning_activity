@@ -1,5 +1,5 @@
 /* 대청소 타임어택: 모든 미션의 짧은 과제가 섞여 나와요. 맞히면 시간이 늘고, 틀리면 줄어요.
-   3D·2D 어디서나 똑같이 도는 화면입니다. */
+   입체 방(rush3d.js)에서 하고, 입체가 안 되는 기기는 평면 화면으로 해요. */
 (function () {
   const START = 90, PENALTY = 5;
   const RUSH_M = { id: 'rush', title: '대청소 타임어택', type: 'rush' };
@@ -16,23 +16,25 @@
     bar.style.width = (R.time / START * 100) + '%'; bar.classList.toggle('low', R.time <= 15);
     $('#rsec').textContent = `⏱ ${Math.ceil(R.time)}초`;
   }
+  const three = () => !!(window.Rush3D && typeof R3 !== 'undefined' && R3.ok());
   function frame(R, body) {
-    screen('rush', head() + `<div class="rush-body">${body}</div>`);
-    $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
+    const bindPause = () => { $('#pause').onclick = () => { SFX.tap(); openMenu('play'); }; };
+    if (three()) Rush3D.frame(head(), body, bindPause);
+    else { screen('rush', head() + `<div class="rush-body">${body}</div>`); bindPause(); }
     updHud(R, `맞힌 것 ${R.done}`); paint(R);
   }
 
   // 맞힘·틀림 처리. 뒤로 갈수록 얻는 시간이 줄어서 언젠가는 끝나요.
   function right(R, tip, secs) {
     if (!live(R) || R.lock) return;
-    R.lock = true; addScore(R); R.done++; SFX.ok(R.combo);
+    R.lock = true; addScore(R); R.done++; SFX.ok(R.combo); if (three()) Rush3D.mood(true);
     const plus = Math.max(1, (secs || 3) - Math.floor(R.done / 12));
     R.time = Math.min(START, R.time + plus);
     updHud(R, `맞힌 것 ${R.done}`); paint(R); setTip('ok', `⭕ +${plus}초! ${tip || ''}`); R.wait = 0.9;
   }
   function wrong(R, tip) {
     if (!live(R) || R.lock) return;
-    addMiss(R); SFX.bad(); R.time = Math.max(0, R.time - PENALTY);
+    addMiss(R); SFX.bad(); if (three()) Rush3D.mood(false); R.time = Math.max(0, R.time - PENALTY);
     updHud(R); paint(R); setTip('bad', `❌ -${PENALTY}초! ${tip || ''}`);
   }
 
@@ -40,12 +42,12 @@
   function taskSort(R) {
     const rounds = [];
     MISSIONS.filter(m => m.type === 'sort').forEach(m => m.rounds.forEach((r, ri) => { if (r.type !== 'fold') rounds.push({ m, r, ri }); }));
-    let m, r, it, rare = false, i = 0;
+    let m, r, ri, it, rare = false, i = 0;
     do {
       if (Math.random() < 0.1) {
-        const x = pick(DEX.RARE); m = MISSIONS.find(v => v.id === x.m); r = resolveRound(m.rounds[x.ri]); it = x; rare = true;
+        const x = pick(DEX.RARE); m = MISSIONS.find(v => v.id === x.m); ri = x.ri; r = resolveRound(m.rounds[x.ri]); it = x; rare = true;
       } else {
-        const c = pick(rounds); m = c.m; r = resolveRound(c.r); it = pick(drawItems(r)); rare = false;
+        const c = pick(rounds); m = c.m; ri = c.ri; r = resolveRound(c.r); it = pick(drawItems(r)); rare = false;
       }
     } while (R.recent.includes(it.n) && ++i < 8);
     R.recent.push(it.n); if (R.recent.length > 12) R.recent.shift();
@@ -53,8 +55,25 @@
     const zones = shuffle([good].concat(shuffle(r.zones.filter(z => z !== good)).slice(0, 2)));
     const ctx = r.season ? `${r.season === 'summer' ? '☀️ 지금은 여름' : '❄️ 지금은 겨울'}` : r.today ? `${r.todayE || '📅'} 오늘은 ${r.today}` : '';
     let ready = !it.prep;
+    const question = `<p class="rush-q">${rare ? '⭐ 드문 물건! ' : ''}${m.icon} 어디에 둘까요?${ctx ? ` <em>${esc(ctx)}</em>` : ''}</p>`;
+    if (three()) {
+      frame(R, '');
+      const ask = `${rare ? '⭐ 드문 물건! ' : ''}${ctx ? ctx + ' · ' : ''}${ready ? '어디에 둘까요? 알맞은 가구를 눌러요!' : '먼저 물건을 눌러 손질해요!'}`;
+      let view = null;
+      const prep3 = () => { if (ready || R.lock) return; ready = true; SFX.prep(); view.prepped(); setTip('ok', '👍 ' + it.prep.done); };
+      const choose3 = id => {
+        if (R.lock) return;
+        if (!ready) return wrong(R, `먼저 물건을 눌러 「${it.prep.label}」를 해요.`);
+        if (id !== it.to) { view.nope(id); return wrong(R, it.hint || good.desc); }
+        view.fly(id); DEX.add(m.id, it.n); right(R, it.tip, 3);
+      };
+      view = Rush3D.sort({ mid: m.id, ri, it, zones, onPrep: prep3, onChoose: choose3 });
+      setTip('', ask);
+      R.solve = () => { prep3(); choose3(it.to); };
+      return;
+    }
     const cardHtml = () => `<span class="ce">${icon(ready && it.prep ? it.prep.e || it.e : it.e)}</span><span class="cn">${esc(ready && it.prep ? it.prep.n || it.n : it.n)}</span>${ready ? '' : `<span class="cp">👆 ${esc(it.prep.label)}</span>`}`;
-    frame(R, `<p class="rush-q">${rare ? '⭐ 드문 물건! ' : ''}${m.icon} 어디에 둘까요?${ctx ? ` <em>${esc(ctx)}</em>` : ''}</p>
+    frame(R, question + `
       <button class="card rush-card${rare ? ' rare' : ''}" id="rcard">${cardHtml()}</button>
       <div class="rush-zones">${zones.map(z => `<button class="zone" data-z="${z.id}" style="--zc:${z.c}"><span class="ze">${icon(z.e)}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small></button>`).join('')}</div>`);
     setTip('', ready ? '알맞은 곳을 눌러요!' : '먼저 물건을 눌러 손질해요!');
@@ -104,6 +123,14 @@
   }
 
   function taskScrub(R) {
+    if (three()) {
+      frame(R, '');
+      const view = Rush3D.scrub(() => right(R, '반짝반짝!', 4));
+      setTip('', '🧽 바닥 얼룩을 손가락으로 쓱쓱 문질러요! (톡톡 눌러도 돼요)');
+      R.solve = () => view.solve();
+      R.spot = () => view.screen();
+      return;
+    }
     let left = 4, down = false, last = 0;
     const dust = Array.from({ length: left }, (v, i) => `<i class="dust" data-hp="4" style="left:${(8 + i * 23 + Math.random() * 5).toFixed(1)}%;top:${(15 + Math.random() * 45).toFixed(1)}%"><b></b><b></b></i>`).join('');
     frame(R, `<p class="rush-q">🧽 먼지를 닦아요!</p><div class="stage floor rush-floor" id="floor">${dust}</div>`);
