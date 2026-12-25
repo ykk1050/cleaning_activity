@@ -93,6 +93,7 @@
     const finds = R.reqs.filter(q => q.kind === 'find');
     let n = 0, tried = false, waiting = false;
     walkUi(true); panel('', 'say');
+    const sub = $('#sub'); if (sub) sub.textContent = `${seasonText(R)} · ② 가족의 물건 찾기`;
     const ask = () => {
       const q = finds[n]; tried = false; waiting = false;
       panel(`<div class="cl-say"><span class="ce">${icon(q.it.e)}</span><p><b>${q.who}</b> 「${esc(q.it.n)}」 어디 있지? 찾아 줄래? <small>(${n + 1}/${finds.length})</small></p></div>`, 'say');

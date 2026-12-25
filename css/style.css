@@ -54,6 +54,7 @@ h1,h2,h3,p,ul{margin:0}
 .rules li{background:#f3fbf9;border-left:.4rem solid #3bb8a5;border-radius:.8rem;padding:.6rem 1rem;font-size:1.3rem}
 .rules.small li{font-size:1.050rem;padding:.35rem .8rem}
 .res{text-align:center;gap:.6rem}
+.card-big.res{overflow:auto;touch-action:pan-y}
 .res h2{font-size:2.4rem;color:#6a48c4}.res h3{font-size:1.2rem;color:#8a7458}
 .res .rules{text-align:left}
 .bigstars{font-size:5rem;line-height:1;display:flex;gap:.6rem;justify-content:center}
@@ -400,7 +401,7 @@ h1,h2,h3,p,ul{margin:0}
 
 .cl-over{position:absolute;z-index:6;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:.6rem;padding:.6rem 1rem 1rem}
 .cl-over.report{max-height:66%;background:#fffaf0f2;border-top:.25rem solid #f0dcb8}
-.cl-over.say{left:13rem;right:1rem;bottom:1rem;z-index:3;pointer-events:none;align-items:center;padding:0}
-.portrait .cl-over.say{left:1rem;bottom:13rem}
+.cl-over.say{left:13rem;right:21rem;bottom:1rem;z-index:3;pointer-events:none;align-items:center;padding:0}
+.portrait .cl-over.say{left:1rem;right:1rem;bottom:13rem}
 .cl-over.say:empty{display:none}
 .cl-over .cl-say small{color:#8a7458}

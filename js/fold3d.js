@@ -3,7 +3,7 @@
 (function () {
   // 도화지 100칸 = 탁자 위 10
   const wx = u => (u - 50) * 0.1;
-  const SLOT_X = [-3.1, 0, 3.1], BOX_Z = 2.9, PIECE_Z = -2.2, GAP = 0.07;
+  const SLOT_X = [-3.1, 0, 3.1], BOX_Z = 2.9, PIECE_Z = -1.3, GAP = 0.07;
 
   window.Fold3D = function (stage, st) {
     const { T, mat, box, G, makeView, emojiSprite } = R3.kit;

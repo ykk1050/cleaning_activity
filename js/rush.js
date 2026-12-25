@@ -213,7 +213,7 @@
     const best = (save.rush && save.rush.best) || 0;
     screen('intro', `<div class="card-big">
       <div class="ib-head"><span class="ib-e">⏱️</span><div><h2>대청소 타임어택</h2><p>${best ? `내 최고 기록 ${best}점` : '모든 미션이 섞여 나와요!'}</p></div></div>
-      <ul class="rules"><li>물건 정리, ○× 퀴즈, 먼지 닦기, 옷 개기가 무작위로 나와요.</li><li>맞히면 시간이 늘고, 틀리면 ${PENALTY}초가 줄어요.</li><li>시작 시간은 ${START}초예요. 뒤로 갈수록 늘어나는 시간이 줄어요.</li><li>⭐ 드문 물건을 만나면 도감에 모아 보세요.</li></ul>
+      <ul class="rules"><li>물건 정리, ○× 퀴즈, 얼룩 닦기, 옷 개기가 무작위로 나와요.</li><li>맞히면 시간이 늘고, 틀리면 ${PENALTY}초가 줄어요.</li><li>시작 시간은 ${START}초예요. 뒤로 갈수록 늘어나는 시간이 줄어요.</li><li>⭐ 드문 물건을 만나면 도감에 모아 보세요.</li></ul>
       <div class="row"><button class="btn alt" id="back">← 방으로</button><button class="btn big" id="go">시작!</button></div>
     </div>`);
     $('#back').onclick = () => { SFX.tap(); showHub(); };

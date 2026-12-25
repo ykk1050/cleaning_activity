@@ -63,13 +63,13 @@ window.Rush3D = (function () {
         const hit = mesh(new T.BoxGeometry(3.3, 4.2, 1.8), s.hitMat, x, 2.1, -1.9, s.dyn); hit.userData = { z }; s.hits.push(hit);
         return { z, x, g };
       });
-      const look = scene.look[it.n] || (RARE_LOOK[it.n] && { make: RARE_LOOK[it.n] }), g = G(); g.position.set(0, 0, 1.7); s.dyn.add(g); blob(g, 0.6);
+      const look = scene.look[it.n] || (RARE_LOOK[it.n] && { make: RARE_LOOK[it.n] }), g = G(); g.position.set(0, 0, 1.2); s.dyn.add(g); blob(g, 0.6);
       let model = look ? look.make() : emojiSprite(it.e, 1.2);
       if (!look) model.position.y = 0.6;
       g.add(model); g.scale.setScalar(Math.min(1.9, ((look && look.size) || 1.35) * 1.35));
       const hit = mesh(new T.SphereGeometry(0.75, 8, 6), s.hitMat, 0, 0.4, 0, g); hit.userData = { item: true }; s.hits.push(hit);
       let tag = null;
-      const name = (text, sub) => { if (tag) s.dyn.remove(tag); tag = label(text, '#3b2f2f', sub); tag.position.set(0, 0.25, 2.9); s.dyn.add(tag); };
+      const name = (text, sub) => { if (tag) s.dyn.remove(tag); tag = label(text, '#3b2f2f', sub); tag.position.set(0, 0.2, 3.5); s.dyn.add(tag); };
       const gone = { v: false };
       name(it.n, it.prep ? '👆 ' + it.prep.label : null);
       s.down = e => {

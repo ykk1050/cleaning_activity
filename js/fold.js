@@ -105,7 +105,9 @@
   function handleOf(layers, s) {
     const { moved } = split(layers, s), b = bounds(moved), k = K(s.ax), dirSign = lowSide(s) ? 1 : -1;
     const edge = lowSide(s) ? b['xy'[k] + '0'] : b['xy'[k] + '1'], inset = 3.5 * dirSign;
-    const mid = k === 0 ? (b.y0 + b.y1) / 2 : (b.x0 + b.x1) / 2;
+    // 왼쪽·오른쪽으로 접을 때는 가장 바깥(소매 끝) 높이에 손잡이를 놓아요
+    const tip = [].concat(...moved.filter(l => l.kind === 'body').map(l => l.pts)).filter(p => Math.abs(p[k] - edge) < 11);
+    const mid = k === 0 ? (tip.length ? tip.reduce((a, p) => a + p[1], 0) / tip.length : (b.y0 + b.y1) / 2) : (b.x0 + b.x1) / 2;
     const pos = k === 0 ? [edge + inset, mid] : [mid, edge + inset];
     return { pos, dir: k === 0 ? [dirSign, 0] : [0, dirSign], dist: Math.abs(edge - s.at) * 2 - 7 };
   }
