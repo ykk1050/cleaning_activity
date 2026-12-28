@@ -21,10 +21,10 @@
   function pile() { const g = G(); ball(g, 0.3, '#9c958c', 0, 0.08, 0).scale.y = 0.35; ball(g, 0.16, '#aaa39a', 0.2, 0.08, 0.1).scale.y = 0.5; ball(g, 0.14, '#8d857c', -0.18, 0.07, -0.1).scale.y = 0.5; return g; }
   function cloud() { const g = G(); [[0, 0, 0, .26], [.3, -.03, .05, .2], [-.3, -.03, 0, .21], [.05, .12, -.05, .18]].forEach(p => ball(g, p[3], '#a39c93', p[0], p[1] + 0.16, p[2]).scale.y = 0.65); return g; }
 
-  function clean(m) {
-    const st = { m, score: 0, combo: 0, maxCombo: 0, mistakes: 0 };
-    cur = { m, st };
-    screen('r3d', VIEW_HTML + hudHtml(m.title, '입체 방 청소') + PLAY_HTML + '<div class="r3d-quiz hide" id="quiz"></div>');
+  function clean(m, opt) { // opt: 타임어택(다섯 단계를 똑같이 하고, 끝나면 opt.done)
+    const st = opt ? opt.st : { m, score: 0, combo: 0, maxCombo: 0, mistakes: 0 };
+    if (!opt) cur = { m, st };
+    screen(opt ? 'r3d rush walking' : 'r3d', VIEW_HTML + (opt ? opt.head : hudHtml(m.title, '입체 방 청소')) + PLAY_HTML + '<div class="r3d-quiz hide" id="quiz"></div>');
     const V = makeView($('#view'), { clear: '#e6d9c2', light: 1.65 }), scene = V.scene;
     shell(scene, { win: false });
     // 창문: 닫혀 있다가 열면 양쪽으로 밀려요
@@ -51,13 +51,17 @@
     const tagAt = (text, c, x, y, z) => { const l = label(text, c); l.position.set(x, y, z); scene.add(l); return l; };
 
     let step = 0, held = null, tool = null, busy = false, ended = false, breeze = false, nearLabel = '', toysLeft = 3, spotsLeft = 3;
-    const hud = () => updHud(st, `순서 ${step}/5`);
+    const hud = () => (opt ? opt.hud() : updHud(st, `순서 ${step}/5`));
+    // 타임어택의 청소는 단계마다 시간만 더하고, 점수는 다 끝냈을 때 한 번 받아요
+    const score = sec => { if (opt) opt.step(sec); else addScore(st); };
+    const miss = () => { if (opt) opt.miss(); else { addMiss(st); SFX.bad(); } };
+    const lost = () => (opt ? ' (-5초)' : '');
     function need(k) {
       if (busy || ended) return false;
       if (k === step) return true;
       if (k < step) { V.say('그건 이미 했어!', 1.4); return false; }
-      addMiss(st); SFX.bad(); W.shake = 0.7; W.goal = null; hud(); V.say('음… 아직이야!');
-      setTip('bad', step === 0 ? '❌ 청소를 시작할 때는 먼저 창문부터 열어요!' : `❌ 아직이에요! ${step + 1}번째로 할 일을 찾아요.`);
+      miss(); W.shake = 0.7; W.goal = null; hud(); V.say('음… 아직이야!');
+      setTip('bad', step === 0 ? '❌ 청소를 시작할 때는 먼저 창문부터 열어요!' + lost() : `❌ 아직이에요! ${step + 1}번째로 할 일을 찾아요.` + lost());
       return false;
     }
     function next(msg) { step++; hud(); setTip('ok', msg); }
@@ -70,7 +74,7 @@
       if (!need(0)) return;
       busy = true; W.frozen = true; W.face(1.65, -9); SFX.pick();
       V.tween(0.8, t => { paneL.position.x = 1.15 - t * 0.98; paneR.position.x = 2.15 + t * 0.98; V.hemi.intensity = 1.65 + 0.45 * t; }, () => {
-        V.setClear('#fff0d2'); breeze = true; addScore(st); SFX.ok(st.combo); hud(); V.say('아, 시원한 바람!', 2);
+        V.setClear('#fff0d2'); breeze = true; score(3); SFX.ok(st.combo); hud(); V.say('아, 시원한 바람!', 2);
         later(900, () => quiz(0));
       });
     }
@@ -81,8 +85,8 @@
       setTip('', `환기 퀴즈 ${qi + 1}/${(m.qz || m.quiz).length} · 알맞은 답을 골라요.`);
       el.onclick = e => {
         const b = e.target.closest('.qa'); if (!b || done || b.disabled) return;
-        if (+b.dataset.i !== q.ok) { addMiss(st); SFX.bad(); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!'); hud(); return; }
-        done = true; addScore(st); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); hud();
+        if (+b.dataset.i !== q.ok) { miss(); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!' + lost()); hud(); return; }
+        done = true; score(4); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); hud();
         later(1400, () => {
           if (qi < (m.qz || m.quiz).length - 1) return quiz(qi + 1);
           el.classList.add('hide'); el.innerHTML = ''; busy = false; W.frozen = false;
@@ -110,7 +114,7 @@
     hit(new T.BoxGeometry(2.3, 2.0, 1.6), S.toy.x, 1.0, S.toy.z, tBox);
     function putToy() {
       const t = held; if (!t) return;
-      held = null; W.arms = 0; t.done = true; toysLeft--; addScore(st); hud();
+      held = null; W.arms = 0; t.done = true; toysLeft--; score(4); hud();
       const from = t.g.position.clone(), s = toySlots[t.i], to = new T.Vector3(S.toy.x + s[0], s[1], S.toy.z + s[2]);
       t.model.rotation.set(0, 0, 0);
       V.tween(0.55, k => { t.g.position.lerpVectors(from, to, k); t.g.position.y += Math.sin(k * PI) * 1.3; t.g.scale.setScalar(1.35 - 0.2 * k); },
@@ -147,7 +151,7 @@
       if (!dusterBack) return;
       dusterBack = false; tool = null; W.arms = 0; W.goal = null; W.face(S.cab.x, S.cab.z);
       me.body.remove(dusterG); cabG.add(dusterG); dusterG.position.set(-0.45, 0.1, -0.15); dusterG.rotation.set(0, 0, 0.4); dusterG.scale.setScalar(0.95);
-      addScore(st); SFX.ok(st.combo); W.hop = 0.5; V.burst(new T.Vector3(S.cab.x, 1.2, S.cab.z + 0.4), '#f27ba6', 14);
+      score(3); SFX.ok(st.combo); W.hop = 0.5; V.burst(new T.Vector3(S.cab.x, 1.2, S.cab.z + 0.4), '#f27ba6', 14);
       next('먼지떨이를 제자리에 두었어요! 이제 무엇을 할 차례일까요?');
     }
     function dust(s) {
@@ -159,7 +163,7 @@
         V.burst(new T.Vector3(s.x, s.y + 0.2, s.z), '#b9b2a8', s.hits < DN ? 6 : 16, 0.4);
         if (s.hits < DN) { SFX.tap(); return setTip('ok', `톡톡! 먼지가 점점 줄어요 (${s.hits}/${DN})`); }
         s.gone = true; scene.remove(s.g); s.ring.visible = false;
-        addScore(st); SFX.ok(st.combo); hud(); spotsLeft--;
+        score(5); SFX.ok(st.combo); hud(); spotsLeft--;
         [-0.5, 0.5].forEach(dx => addPile(Math.max(-5.2, Math.min(5.2, p.x + dx)), Math.min(4.2, p.z + 0.5 + Math.abs(dx) * 0.6)));
         if (spotsLeft > 0) return setTip('ok', `⭕ 탈탈! 먼지가 바닥으로 떨어졌어요. 남은 곳 ${spotsLeft}군데`);
         dusterBack = true; setTip('ok', '⭕ 먼지를 다 떨었어요! 다 쓴 먼지떨이는 청소 도구함에 갖다 놓아요.'); V.say('먼지떨이 제자리로!', 2);
@@ -194,7 +198,7 @@
     }
     function sweepOne(q) {
       if (q.gone || tool !== 'broom') return;
-      q.gone = true; W.face(q.x, q.z); SFX.ok(st.combo); addScore(st); hud();
+      q.gone = true; W.face(q.x, q.z); SFX.ok(st.combo); score(2); hud();
       V.burst(new T.Vector3(q.x, 0.2, q.z), '#d8d2c8', 10, 0.6);
       V.tween(0.3, t => { broomG.rotation.z = Math.sin(t * 16) * 0.4; q.g.scale.setScalar(Math.max(0.01, 1 - t)); }, () => { scene.remove(q.g); broomG.rotation.z = 0; });
       const left = piles.filter(x => !x.gone).length;
@@ -226,7 +230,7 @@
     }
     function cleanStain(q) {
       if (q.gone) return;
-      q.gone = true; scene.remove(q.g); addScore(st); SFX.ok(st.combo); hud(); V.burst(new T.Vector3(q.x, 0.2, q.z), '#bfe9ff', 14, 0.6);
+      q.gone = true; scene.remove(q.g); score(4); SFX.ok(st.combo); hud(); V.burst(new T.Vector3(q.x, 0.2, q.z), '#bfe9ff', 14, 0.6);
       endScrub();
       const left = stains.filter(x => !x.gone).length;
       if (left > 0) return setTip('ok', `⭕ 반짝! 남은 얼룩 ${left}군데`);
@@ -245,9 +249,10 @@
         d[0].parent.remove(d[0]); cabG.add(d[0]); d[0].position.set(d[1], 0.1, -0.15 + i * 0.08); d[0].rotation.set(0, 0, d[2]); d[0].scale.setScalar(0.01);
         V.tween(0.4 + i * 0.15, t => d[0].scale.setScalar(Math.max(0.01, t * 0.95)));
       });
-      addScore(st); step = 5; hud(); SFX.ok(st.combo); W.hop = 0.5;
+      score(4); step = 5; hud(); SFX.ok(st.combo); W.hop = 0.5;
       V.burst(new T.Vector3(S.cab.x, 1.6, S.cab.z + 0.4), '#3bb8a5', 20);
       setTip('ok', '⭕ 환기 → 물건 정리 → 먼지 떨기 → 쓸고 닦기 → 도구 정리! 완벽해요.');
+      if (opt) return opt.done('청소 순서를 모두 지켰어요!');
       later(900, () => V.say('청소 끝! 방이 반짝반짝해!', 3));
       later(3200, () => finish(m, st));
     }

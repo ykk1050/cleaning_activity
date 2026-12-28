@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.039';
+const VERSION = 'v1.040';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -403,6 +403,7 @@ function startMission(m) {
   DEX.reset();
   if (m.quiz) m.qz = shuffle(m.quiz).slice(0, 3);
   if (m.id === 'boss') return startBoss();
+  if (m.type === 'rush') return startRush(); // 타임어택의 「처음부터 다시」
   if (m.id === 'digital') return startTablet(m);
   if (R3.ok()) { if (m.type === 'clean') R3.clean(m); else R3.sort(m); }
   else if (m.type === 'clean') startClean(m); else startSort(m);
@@ -470,16 +471,17 @@ function startSort(m) {
 }
 function nextRound(st) { if (st.m.rounds[st.ri].type === 'fold') foldRound(st); else sortRound(st); }
 function sortRound(st) {
-  const m = st.m, r = resolveRound(m.rounds[st.ri]);
-  const items = shuffle(drawItems(r).map(o => Object.assign({}, o, { key: o.n, ready: !o.prep, done: false })));
+  const m = st.m, rush = st.rush || null, r = rush ? rush.round : resolveRound(m.rounds[st.ri]);
+  const items = shuffle((rush ? rush.items : drawItems(r)).map(o => Object.assign({}, o, { key: o.n, ready: !o.prep, done: false })));
   let left = items.length, sel = null;
-  screen('sort', hudHtml(m.title, r.name) + `
+  screen(rush ? 'sort rush' : 'sort', (rush ? rush.head : hudHtml(m.title, r.name)) + `
     <div class="tray" id="tray">${items.map((it, i) => `<button class="card" data-i="${i}"><span class="ce">${icon(it.e)}</span><span class="cn">${esc(it.n)}</span>${it.prep ? `<span class="cp">👆 ${esc(it.prep.label)}</span>` : ''}</button>`).join('')}</div>
     <div class="zones" id="zones" style="--n:${r.zones.length};--pc:${r.zones.length <= 4 ? 2 : 3}">${r.zones.map(z => `<button class="zone" data-z="${z.id}" style="--zc:${z.c}"><span class="ze">${icon(z.e)}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small><span class="zin"></span></button>`).join('')}</div>`);
   const tray = $('#tray');
   const cardOf = i => tray.querySelector(`.card[data-i="${i}"]`);
   const leftText = () => `남은 물건 ${left}`;
-  setTip('', r.guide); updHud(st, leftText());
+  const hud = () => (rush ? rush.hud() : updHud(st, leftText()));
+  setTip('', rush ? rush.tip : r.guide); hud();
   $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
 
   function select(i) {
@@ -494,12 +496,13 @@ function sortRound(st) {
       card.innerHTML = `<span class="ce">${icon(it.e)}</span><span class="cn">${esc(it.n)}</span><span class="cp okp">✔ 손질 끝!</span>`;
       card.classList.remove('prepped'); void card.offsetWidth; card.classList.add('prepped');
       SFX.prep(); setTip('ok', '👍 ' + it.prep.done + ' 이제 알맞은 곳에 놓아요.');
+      if (rush) rush.step();
       select(i); return;
     }
     SFX.pick(); select(sel === i ? null : i);
   }
   function miss(card, text) {
-    addMiss(st); updHud(st, leftText()); SFX.bad(); setTip('bad', text);
+    if (rush) rush.miss(text.replace('❌ ', '')); else { addMiss(st); hud(); SFX.bad(); setTip('bad', text); }
     if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
   }
   function onDrop(i, zid) {
@@ -507,14 +510,16 @@ function sortRound(st) {
     const zEl = $(`.zone[data-z="${zid}"]`);
     if (!it.ready) return miss(card, `잠깐! 버리거나 넣기 전에 먼저 물건을 톡 눌러서 「${it.prep.label}」를 해요.`);
     if (zid !== it.to) { const zc = r.zones.find(z => z.id === it.to); return miss(card, `❌ 다시 생각해 봐요! 힌트: ${it.hint || zc.desc}`); }
-    it.done = true; left--; addScore(st); DEX.add(m.id, it.key);
+    it.done = true; left--; DEX.add(m.id, it.key);
+    if (rush) { if (card) card.classList.add('gone'); return rush.done(it.tip); }
+    addScore(st);
     if (card) { card.classList.add('gone'); setTimeout(() => card.remove(), 240); }
     if (zEl) {
       zEl.querySelector('.zin').insertAdjacentHTML('beforeend', `<i>${icon(it.e)}</i>`);
       zEl.classList.remove('bump'); void zEl.offsetWidth; zEl.classList.add('bump');
       floatText(zEl, '+' + (100 + Math.min(st.combo - 1, 10) * 10));
     }
-    SFX.ok(st.combo); setTip('ok', '⭕ ' + it.tip); select(null); updHud(st, leftText());
+    SFX.ok(st.combo); setTip('ok', '⭕ ' + it.tip); select(null); hud();
     if (left === 0) later(1300, () => {
       if (st.ri < m.rounds.length - 1) { st.ri++; nextRound(st); }
       else finish(m, st);
@@ -529,33 +534,39 @@ function sortRound(st) {
     if (sel == null) { setTip('', '먼저 위에서 물건을 고르거나, 물건을 끌어다 놓아요.'); return; }
     onDrop(sel, z.dataset.z);
   });
+  if (rush) rush.solve = () => { if (!items[0].ready) onTap(0); onDrop(0, items[0].to); };
 }
 
 /* ---------- 청소 미션: 순서 맞추기 → 먼지 문지르기 → 환기 퀴즈 ---------- */
-function startClean(m) {
-  const st = { m, score: 0, combo: 0, maxCombo: 0, mistakes: 0 };
-  cur = { m, st };
+function startClean(m, opt) { // opt: 타임어택(같은 세 단계를 하고, 끝나면 opt.done)
+  const st = { m, score: 0, combo: 0, maxCombo: 0, mistakes: 0, rush: opt || null };
+  if (!opt) cur = { m, st };
   cleanOrder(st);
 }
+const cleanHead = (st, sub) => (st.rush ? st.rush.head : hudHtml(st.m.title, sub));
+const cleanHud = (st, t) => (st.rush ? st.rush.hud() : updHud(st, t));
+const cleanScore = (st, sec) => { if (st.rush) st.rush.step(sec); else addScore(st); }; // 타임어택은 다 끝낸 뒤 한 번만 점수
+const cleanMiss = st => { if (st.rush) st.rush.miss(); else { addMiss(st); SFX.bad(); } };
+const cleanLost = st => (st.rush ? ' (-5초)' : '');
 function cleanOrder(st) {
   const m = st.m, cards = shuffle(m.order.map((o, i) => ({ o, i })));
   let next = 0;
-  screen('clean', hudHtml(m.title, '1단계 · 청소 순서 맞추기') + `<div class="stage order">
+  screen(st.rush ? 'clean rush' : 'clean', cleanHead(st, '1단계 · 청소 순서 맞추기') + `<div class="stage order">
     <div class="slots">${m.order.map((o, i) => `<div class="slot" data-s="${i}"><em>${i + 1}</em><span></span></div>`).join('')}</div>
     <div class="ocards">${cards.map(c => `<button class="ocard" data-k="${c.i}"><span class="ce">${c.o.e}</span><span class="cn">${esc(c.o.n)}</span></button>`).join('')}</div></div>`);
-  setTip('', '청소는 어떤 순서로 할까요? 먼저 할 일부터 차례대로 눌러요!'); updHud(st, `순서 0/${m.order.length}`);
+  setTip('', '청소는 어떤 순서로 할까요? 먼저 할 일부터 차례대로 눌러요!'); cleanHud(st, `순서 0/${m.order.length}`);
   $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
   $('.ocards').addEventListener('click', e => {
     const b = e.target.closest('.ocard'); if (!b || b.disabled) return;
     const k = +b.dataset.k;
     if (k !== next) {
-      addMiss(st); SFX.bad(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
-      setTip('bad', next === 0 ? '❌ 청소를 시작할 때는 먼저 창문부터 열어요!' : `❌ 아직이에요! ${next + 1}번째로 할 일을 찾아요.`);
-      updHud(st, `순서 ${next}/${m.order.length}`); return;
+      cleanMiss(st); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      setTip('bad', (next === 0 ? '❌ 청소를 시작할 때는 먼저 창문부터 열어요!' : `❌ 아직이에요! ${next + 1}번째로 할 일을 찾아요.`) + cleanLost(st));
+      cleanHud(st, `순서 ${next}/${m.order.length}`); return;
     }
-    addScore(st); SFX.ok(st.combo); b.disabled = true; b.classList.add('used');
+    cleanScore(st, 2); SFX.ok(st.combo); b.disabled = true; b.classList.add('used');
     const slot = $(`.slot[data-s="${k}"]`); slot.classList.add('fill'); slot.querySelector('span').innerHTML = `${m.order[k].e}<br>${esc(m.order[k].n)}`;
-    next++; updHud(st, `순서 ${next}/${m.order.length}`);
+    next++; cleanHud(st, `순서 ${next}/${m.order.length}`);
     setTip('ok', '⭕ 좋아요! ' + m.order[k].n);
     if (next === m.order.length) { setTip('ok', '⭕ 환기 → 물건 정리 → 먼지 떨기 → 쓸고 닦기 → 도구 정리! 완벽해요.'); later(1500, () => cleanScrub(st)); }
   });
@@ -568,8 +579,8 @@ function cleanScrub(st) {
     const col = i % 5, row = Math.floor(i / 5);
     dusts += `<i class="dust" data-hp="6" style="left:${(4 + col * 18.5 + Math.random() * 6).toFixed(1)}%;top:${(8 + row * 44 + Math.random() * 14).toFixed(1)}%"><b></b><b></b></i>`;
   }
-  screen('clean', hudHtml(m.title, '2단계 · 먼지 닦기') + `<div class="stage floor" id="floor">${dusts}</div>`);
-  setTip('', '손가락으로 먼지를 쓱쓱 문질러요! (톡톡 눌러도 돼요)'); updHud(st, `먼지 ${left}`);
+  screen(st.rush ? 'clean rush' : 'clean', cleanHead(st, '2단계 · 먼지 닦기') + `<div class="stage floor" id="floor">${dusts}</div>`);
+  setTip('', '손가락으로 먼지를 쓱쓱 문질러요! (톡톡 눌러도 돼요)'); cleanHud(st, `먼지 ${left}`);
   $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
   const floor = $('#floor');
   let lastT = 0, down = false;
@@ -579,7 +590,7 @@ function cleanScrub(st) {
     el.style.opacity = Math.max(0.25, hp / 6); el.style.transform = `scale(${0.6 + Math.max(0, hp) / 15})`;
     if (hp <= 0) {
       el.dataset.gone = '1'; el.classList.add('poof'); setTimeout(() => el.remove(), 250);
-      left--; addScore(st); SFX.ok(st.combo); updHud(st, `먼지 ${left}`);
+      left--; cleanScore(st, 2); SFX.ok(st.combo); cleanHud(st, `먼지 ${left}`);
       if (left === 0) { setTip('ok', '✨ 반짝반짝! 먼지를 모두 닦았어요.'); later(1200, () => cleanQuiz(st, 0)); }
     } else SFX.tone(300 + Math.random() * 200, 0.04, 'triangle', 0.05);
   }
@@ -595,16 +606,16 @@ function cleanScrub(st) {
 function cleanQuiz(st, qi) {
   const m = st.m, q = (m.qz || m.quiz)[qi];
   let answered = false;
-  screen('clean', hudHtml(m.title, '3단계 · 환기 퀴즈') + `<div class="stage quiz">
+  screen(st.rush ? 'clean rush' : 'clean', cleanHead(st, '3단계 · 환기 퀴즈') + `<div class="stage quiz">
     <div class="qcard"><span class="qe">🌬️</span><h3>${esc(q.q)}</h3></div>
     <div class="qans">${q.a.map((a, i) => `<button class="btn alt qa" data-i="${i}">${esc(a)}</button>`).join('')}</div></div>`);
-  setTip('', '알맞은 답을 골라요.'); updHud(st, `문제 ${qi + 1}/${(m.qz || m.quiz).length}`);
+  setTip('', '알맞은 답을 골라요.'); cleanHud(st, `문제 ${qi + 1}/${(m.qz || m.quiz).length}`);
   $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
   $('.qans').addEventListener('click', e => {
     const b = e.target.closest('.qa'); if (!b || answered || b.disabled) return;
-    if (+b.dataset.i !== q.ok) { addMiss(st); SFX.bad(); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!'); updHud(st); return; }
-    answered = true; addScore(st); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); updHud(st);
-    later(1500, () => { if (qi < (m.qz || m.quiz).length - 1) cleanQuiz(st, qi + 1); else finish(m, st); });
+    if (+b.dataset.i !== q.ok) { cleanMiss(st); b.disabled = true; b.classList.add('wrong'); setTip('bad', '❌ 다시 골라 봐요!' + cleanLost(st)); cleanHud(st); return; }
+    answered = true; cleanScore(st, 4); SFX.ok(st.combo); b.classList.add('right'); setTip('ok', '⭕ ' + q.tip); cleanHud(st);
+    later(1500, () => { if (qi < (m.qz || m.quiz).length - 1) cleanQuiz(st, qi + 1); else if (st.rush) st.rush.done('청소 순서를 모두 지켰어요!'); else finish(m, st); });
   });
 }
 

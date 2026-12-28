@@ -10,7 +10,7 @@
   const WATER = mat('#7fd0ff', false, 0.65);
 
   /* ================= 작업대 ================= */
-  R3.bench = function (V, spec, onDone) {
+  R3.bench = function (V, spec, onDone, onStep) { // onStep: 한 단계를 마칠 때마다(타임어택에서 시간을 더해요)
     const root = G(); root.position.copy(ORIGIN); V.scene.add(root);
     const dir = spec.dir || [0, 0.42, 1];
     V.setStage({
@@ -41,12 +41,14 @@
     $('#tag').classList.add('hide');
     function next() {
       B.i++; B.busy = false; pid = null; idle = 9; clock = 0;
+      if (B.i > 0 && onStep) onStep();
       if (B.i >= steps.length) return finish();
       cur = steps[B.i]; cur.v = 0; if (cur.start) cur.start();
       $('#prepText').textContent = (steps.length > 1 ? `${B.i + 1}/${steps.length} ` : '') + cur.text;
       $('#prepBar').style.width = '0%'; setTip('', cur.hint || cur.text);
     }
     function paint() {
+      if (!panel.isConnected) return; // 타임어택이 끝나 화면이 바뀐 뒤
       $('#prepBar').style.width = clamp(cur.v) * 100 + '%';
       if (Math.abs(cur.v - beep) > 0.12) { beep = cur.v; SFX.tone(340 + cur.v * 420, 0.05, 'triangle', 0.07); }
       if (cur.v < 0.999 || B.busy) return;

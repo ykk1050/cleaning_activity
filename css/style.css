@@ -450,3 +450,6 @@ h1,h2,h3,p,ul{margin:0}
 .tb-dlg span{display:flex}.tb-dlg button{flex:1;font-weight:800;color:#2e69a8;padding:.6rem}
 .portrait .tb-grid{grid-template-columns:repeat(4,1fr)}.portrait .tb-shots{grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(10rem,14rem)}
 .r3d.rush:not(.walking) .r3d-stick,.r3d.rush:not(.walking) .r3d-act{display:none!important}
+/* 타임어택의 시간 막대는 윗줄 가운데에 두어, 계절 표시와 방 안 이름표를 가리지 않게 해요 */
+.r3d.rush .rush-time{position:absolute;top:1.1rem;left:19rem;right:14rem;margin:0}
+@media (max-width:700px){.r3d.rush .rush-time{position:relative;top:0;left:0;right:0;margin:.4rem 1rem 0}.r3d.rush .season-badge{margin-top:2.4rem}}

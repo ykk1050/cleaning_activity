@@ -65,7 +65,7 @@ window.tidyBot = async function () {
   if (DEX.count() < 20) log.push('도감이 잘 안 쌓임: ' + DEX.count());
   // 타임어택: 과제 종류마다 한 번씩, 그다음 끝까지
   showHub(); showRushIntro(); check('rush intro'); q('#go').click();
-  for (const k of ['ox', 'order', 'quiz', 'scrub', 'fold', 'sort']) {
+  for (const k of ['ox', 'tablet', 'clean', 'fold', 'sort']) {
     const R = RUSH.run; RUSH.force(k); R.wait = 0.01; await until(() => R.last === k && !R.wait || R.wait <= 0, 3000); await sleep(300);
     check('rush ' + k); const b = R.done; await R.solve(); await sleep(200); if (R.done !== b + 1) log.push('타임어택 과제 실패: ' + k); RUSH.force(null);
   }

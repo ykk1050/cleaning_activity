@@ -10,30 +10,33 @@
   const short = n => n.replace(/ 앱$/, '');
   let S = null;
 
-  window.startTablet = function (m) {
+  window.startTablet = function (m, opt) { // opt: 타임어택(앱·사진 몇 개를 똑같은 손동작으로)
+    if (g) clearTimeout(g.timer); g = null; skip = false;
     const st = { m, ri: 0, score: 0, combo: 0, maxCombo: 0, mistakes: 0 }, r = m.rounds[0];
     let items = drawItems(r);
     const rare = DEX.RARE.find(o => o.m === m.id);
-    if (rare && Math.random() < 0.15) items = items.map(o => (o.to === 'keep' && /사진$/.test(o.n) && !/친구/.test(o.n) ? rare : o));
+    if (opt) items = opt.items;
+    else if (rare && Math.random() < 0.15) items = items.map(o => (o.to === 'keep' && /사진$/.test(o.n) && !/친구/.test(o.n) ? rare : o));
     items = shuffle(items).map((o, i) => ({ o, i, app: isApp(o), done: false, bg: BG[i % BG.length] }));
     // 똑같은 사진은 석 장이 따로 보여요. 두 장을 지우고 한 장만 남겨요
     const shots = [];
     items.filter(x => !x.app).forEach(x => { for (let k = 0; k < (/똑같은/.test(x.o.n) ? 3 : 1); k++) shots.push({ it: x, id: 's' + x.i + '_' + k, gone: false, album: false }); });
-    S = { m, st, r, items, shots: shuffle(shots), page: 'home', tab: 'all', sel: null, view: null, used: 98, over: false };
-    cur = { m, st };
-    screen('tablet', hudHtml(m.title, m.rounds[0].name) + `<div class="tb"><div class="tb-in" id="tb"></div></div>`);
+    S = { opt, m, st, r, items, shots: shuffle(shots), page: 'home', tab: 'all', sel: null, view: null, used: 98, over: false };
+    if (!opt) cur = { m, st };
+    screen(opt ? 'tablet rush' : 'tablet', (opt ? opt.head : hudHtml(m.title, m.rounds[0].name)) + `<div class="tb"><div class="tb-in" id="tb"></div></div>`);
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     const el = $('#tb');
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', cancel);
     el.addEventListener('click', click);
-    draw(); updHud(st, leftText());
-    setTip('', '태블릿이 꽉 찼어요! 앱을 꾹 눌러 들어 올린 다음, 폴더나 「삭제」로 끌어 놓아요.');
+    draw(); hud();
+    setTip('', opt ? opt.tip : '태블릿이 꽉 찼어요! 앱을 꾹 눌러 들어 올린 다음, 폴더나 「삭제」로 끌어 놓아요.');
   };
   const left = () => S.items.filter(x => !x.done).length;
   const leftText = () => `남은 것 ${left()}`;
   const zone = id => S.r.zones.find(z => z.id === id);
+  const hud = () => (S.opt ? S.opt.hud() : updHud(S.st, leftText()));
 
   /* ---------- 그리기 ---------- */
   const appHtml = x => `<div class="tb-app" data-app="${x.i}"><span class="tb-ic" style="background:${x.bg}">${icon(x.o.e)}</span><small>${esc(short(x.o.n))}</small></div>`;
@@ -74,11 +77,17 @@
 
   /* ---------- 판정 ---------- */
   function good(x) {
-    x.done = true; addScore(S.st); SFX.ok(S.st.combo); DEX.add(S.m.id, x.o.n); updHud(S.st, leftText()); setTip('ok', '⭕ ' + x.o.tip);
+    x.done = true; DEX.add(S.m.id, x.o.n);
+    if (S.opt) {
+      if (x.o.to === 'del') S.used -= 11;
+      if (left() === 0) { S.over = true; return S.opt.done(x.o.tip); }
+      S.opt.step(5); SFX.ok(); hud(); return setTip('ok', '⭕ ' + x.o.tip);
+    }
+    addScore(S.st); SFX.ok(S.st.combo); hud(); setTip('ok', '⭕ ' + x.o.tip);
     if (x.o.to === 'del') S.used -= 11;
     if (left() === 0) { S.over = true; later(1700, () => { S = null; finish(cur.m, cur.st); }); setTip('ok', '⭕ 태블릿이 깔끔하고 가벼워졌어요!'); }
   }
-  function bad(x, text) { addMiss(S.st); SFX.bad(); updHud(S.st, leftText()); setTip('bad', `❌ ${text || '다시 생각해 봐요!'} 힌트: ${x.o.hint || zone(x.o.to).desc}`); }
+  function bad(x, text) { if (S.opt) return S.opt.miss(`${text || ''} 힌트: ${x.o.hint || zone(x.o.to).desc}`); addMiss(S.st); SFX.bad(); hud(); setTip('bad', `❌ ${text || '다시 생각해 봐요!'} 힌트: ${x.o.hint || zone(x.o.to).desc}`); }
   function dropApp(x, to) {
     if (to === 'del') {
       return dialog(`「${esc(short(x.o.n))}」 앱을 삭제할까요?`, '삭제', () => { if (x.o.to === 'del') good(x); else bad(x, '이 앱은 지우면 안 돼요.'); draw(); });
@@ -112,7 +121,7 @@
     const el = app || shot;
     g = { id: e.pointerId, el, x: e.clientX, y: e.clientY, app: app ? S.items[+app.dataset.app] : null, shot: shot && shot.dataset.shot, on: false };
     g.timer = setTimeout(() => {
-      if (!g) return; g.on = true; skip = true; SFX.pick(); try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) { /* 무시 */ }
+      if (!g || !g.el.isConnected) return; g.on = true; skip = true; SFX.pick(); try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) { /* 무시 */ }
       if (g.shot) { const id = g.shot; g = null; S.sel = S.sel || []; if (!S.sel.includes(id)) S.sel.push(id); draw(); return setTip('', '고를 사진을 더 누른 다음, 아래에서 「앨범에 추가」나 「삭제」를 눌러요.'); }
       try { $('#tb').setPointerCapture(g.id); } catch (x) { /* 무시 */ }
       $('#tb').classList.add('dragging'); g.ghost = g.el.cloneNode(true); g.ghost.classList.add('tb-ghost'); $('#tb').appendChild(g.ghost); g.el.classList.add('lift'); follow(g.x, g.y);

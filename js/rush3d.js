@@ -1,5 +1,5 @@
-/* 타임어택의 입체 화면: 방 하나를 계속 두고, 과제마다 놓인 것만 바꿔요.
-   물건 정리는 캐릭터가 직접 들고 옮기고, 먼지는 문질러 닦고, 퀴즈는 방 위에 글판을 띄워요. */
+/* 타임어택의 입체 화면: ○× 퀴즈를 방 위에 띄우고, 드문 물건의 모양을 만들어요.
+   물건 정리·태블릿·청소·옷 개기는 미션 화면을 그대로 써요(rush.js). */
 window.Rush3D = (function () {
   let S = null; // 지금 쓰는 방
 
@@ -52,91 +52,7 @@ window.Rush3D = (function () {
     },
     mood(good) { if (alive()) { if (good) S.W.hop = 0.5; else S.W.shake = 0.7; } },
     get view() { return alive() ? S.V : null; },
-
-    /* 물건 하나를 세 가구 가운데 알맞은 곳으로 */
-    sort({ mid, ri, it, zones, onPrep, onChoose }) {
-      const { T, mesh, G, label, emojiSprite, blob } = R3.kit, s = S, V = s.V, scene = R3.SCENES[mid][ri];
-      const places = zones.map((z, i) => {
-        const P = scene.places[z.id], x = (i - 1) * 3.6, g = G(); g.position.set(x, 0, -1.9); blob(g, Math.max(P.w, P.d) * 0.55); P.build(g);
-        g.scale.setScalar(Math.min(1, 2.7 / P.w)); s.dyn.add(g);
-        const ring = mesh(new T.RingGeometry(1.15, 1.35, 32), new T.MeshBasicMaterial({ color: z.c, transparent: true, opacity: 0.8, depthWrite: false }), x, 0.03, -0.9, s.dyn); ring.rotation.x = -Math.PI / 2; ring.visible = false;
-        const l = label(z.name, z.c, z.desc); l.position.set(x, 3.15, -1.5); l.scale.multiplyScalar(0.9); s.dyn.add(l);
-        const hit = mesh(new T.BoxGeometry(3.3, 4.2, 1.8), s.hitMat, x, 2.1, -1.9, s.dyn); hit.userData = { z }; s.hits.push(hit);
-        return { z, x, g, ring };
-      });
-      const look = scene.look[it.n] || (RARE_LOOK[it.n] && { make: RARE_LOOK[it.n] }), g = G(), W = s.W, me = W.me.g; g.position.set([-1.8, 0, 1.8, 3.4][Math.floor(Math.random() * 4)], 0, 1.2 + Math.random() * 1.2); s.dyn.add(g); blob(g, 0.6);
-      let model = look ? look.make() : emojiSprite(it.e, 1.2);
-      if (!look) model.position.y = 0.6;
-      g.add(model); g.scale.setScalar(Math.min(1.9, ((look && look.size) || 1.35) * 1.35));
-      const hit = mesh(new T.SphereGeometry(0.75, 8, 6), s.hitMat, 0, 0.4, 0, g); hit.userData = { item: true }; s.hits.push(hit);
-      let tag = null;
-      const name = (text, sub) => { if (tag) s.dyn.remove(tag); tag = label(text, '#3b2f2f', sub); s.dyn.add(tag); };
-      const gone = { v: false };
-      name(it.n);
-      // 캐릭터가 걸어가서 들고, 가구까지 옮겨요
-      let held = false; const act = document.getElementById('act'); W.frozen = false; document.querySelector('.screen').classList.add('walking');
-      const nearItem = () => Math.hypot(me.position.x - g.position.x, me.position.z - g.position.z) < 1.1;
-      const nearPlace = p => Math.abs(me.position.x - p.x) < 1.5 && me.position.z < 0.3;
-      const lift = () => { if (held || gone.v) return; held = true; W.arms = 1; SFX.pick(); places.forEach(p => { p.ring.visible = true; }); };
-      const put = p => { if (held && !gone.v) onChoose(p.z.id); };
-      const dirty = () => !!it.prep && !ready;
-      let ready = false;
-      s.act = () => { if (gone.v) return; if (!held) { if (nearItem()) lift(); return; } if (dirty()) return onPrep(); const p = places.find(nearPlace); if (p) put(p); };
-      s.down = e => {
-        if (gone.v) return;
-        const l = V.pick(e, s.hits), u = l.find(q => q.item && (!held || dirty())) || l.find(q => !q.item); // 든 물건이 가구를 가려도 가구가 눌려요
-        if (u && u.item) { if (held) { if (dirty()) onPrep(); return; } if (nearItem()) return lift(); return W.goTo(g.position.x, g.position.z, nearItem, lift); }
-        if (u && held) { const p = places.find(q => q.z === u.z); if (nearPlace(p)) return put(p); return W.goTo(p.x, -0.6, () => nearPlace(p), () => put(p)); }
-        const f = V.floorPoint(); if (f) W.goTo(f.x, Math.max(-0.6, Math.min(3.2, f.z)));
-      };
-      s.tick = () => {
-        if (!gone.v && held) g.position.set(me.position.x, 2.55, me.position.z);
-        if (tag) tag.position.set(g.position.x, held ? 3.9 : 1.15, g.position.z);
-        const p = places.find(nearPlace), t = gone.v ? '' : !held ? (nearItem() ? '✋ 들기' : '') : dirty() ? '✨ ' + it.prep.label : p ? '📥 ' + p.z.name : '';
-        act.style.display = t ? '' : 'none'; act.disabled = !t; if (act.textContent !== t) act.textContent = t;
-      };
-      return {
-        prepped() {
-          ready = true;
-          if (look && look.after) { g.remove(model); model = look.after(); g.add(model); }
-          name((it.prep && it.prep.n) || it.n); V.burst(g.position.clone().setY(0.8), '#ffd24a', 16); W.hop = 0.4;
-        },
-        fly(id) {
-          const p = places.find(q => q.z.id === id); gone.v = true; W.arms = 0; W.goal = null; s.dyn.remove(tag); tag = null; places.forEach(q => { q.ring.visible = false; });
-          const from = g.position.clone(), to = new T.Vector3(p.x, 1.3, -1.2), s0 = g.scale.x;
-          V.tween(0.45, t => { g.position.lerpVectors(from, to, t); g.position.y += Math.sin(t * Math.PI) * 1.6; g.scale.setScalar(s0 * (1 - t * 0.35)); }, () => V.burst(to, p.z.c, 16));
-        },
-        screen(id) { const p = id && places.find(q => q.z.id === id), r = V.holder.getBoundingClientRect(), c = V.px(p ? new T.Vector3(p.x, 0.8, -1.4) : g.position.clone().setY(g.position.y + 0.3)); return { x: r.left + c.x, y: r.top + c.y, held }; },
-        nope(id) { const p = places.find(q => q.z.id === id); V.tween(0.4, t => { p.g.position.x = p.x + Math.sin(t * 22) * 0.18 * (1 - t); }); }
-      };
-    },
-
-    /* 바닥 얼룩 4개를 문질러 닦기 */
-    scrub(onDone) {
-      const { T, mat, disc, G } = R3.kit, s = S, V = s.V;
-      let left = 4, last = null, down = false;
-      const spots = [[-2.6, 0.2], [0.1, 1.6], [2.8, 0], [0.9, -1.2]].map(q => {
-        const mt = mat('#7a5c3e', false, 0.7).clone(); mt.transparent = true;
-        const g = disc(s.dyn, 0.75, mt, q[0], 0.02, q[1]); g.scale.set(1.2, 0.85, 1);
-        return { g, mt, x: q[0], z: q[1], hp: 1 };
-      });
-      const wipe = (q, n) => {
-        if (q.hp <= 0) return;
-        q.hp -= n; q.mt.opacity = Math.max(0, 0.7 * q.hp); SFX.tone(300 + Math.random() * 250, 0.04, 'triangle', 0.05);
-        if (q.hp > 0) return;
-        s.dyn.remove(q.g); V.burst(new T.Vector3(q.x, 0.2, q.z), '#bfe9ff', 14, 0.7);
-        if (--left === 0) onDone();
-      };
-      const at = f => spots.find(q => q.hp > 0 && Math.hypot(f.x - q.x, f.z - q.z) < 1.2);
-      const floor = e => { V.pick(e, []); return V.floorPoint(); };
-      s.down = e => { down = true; last = floor(e); const q = last && at(last); if (q) wipe(q, 0.34); };
-      s.rub = e => {
-        if (!down) return; const f = floor(e); if (!f || !last) return;
-        const q = at(f), d = Math.min(0.6, f.distanceTo(last)); last = f;
-        if (q && d > 0.02) { wipe(q, d / 3); if (Math.random() < 0.15) V.burst(new T.Vector3(f.x, 0.1, f.z), '#bfe9ff', 2, 0.3); }
-      };
-      s.up = () => { down = false; };
-      return { solve() { spots.forEach(q => wipe(q, 9)); }, screen() { const q = spots.find(x => x.hp > 0); if (!q) return null; const r = V.holder.getBoundingClientRect(), p = V.px(new T.Vector3(q.x, 0, q.z)); return { x: r.left + p.x, y: r.top + p.y, left }; } };
-    }
+    // 드문 물건의 모양 (미션 방에는 없는 것들)
+    rareLook: n => RARE_LOOK[n]
   };
 })();

@@ -352,9 +352,10 @@ const R3 = (() => {
   }
   function sortRound(st) {
     const m = st.m, free = st.free || null; // free: 나만의 옷장(어디에나 넣기·찾기·돌보기)
-    const r = free ? free.round : resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
+    const rush = st.rush || null; // rush: 타임어택(물건 하나를 미션과 똑같은 과정으로)
+    const r = rush ? rush.round : free ? free.round : resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
     R3.season = r.season; R3.roomClear = (S.view || {}).clear || '#fff0d2';
-    screen('r3d', VIEW_HTML + hudHtml(free ? '나만의 옷장' : m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
+    screen(rush ? 'r3d rush walking' : 'r3d', VIEW_HTML + (rush ? rush.head : hudHtml(free ? '나만의 옷장' : m.title, r.name)) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);
@@ -376,8 +377,8 @@ const R3 = (() => {
       return zones.some(q => Math.abs(x - q.P.x) < q.P.w / 2 + 0.32 && Math.abs(z - q.P.z) < q.P.d / 2 + 0.32);
     }
     const spots = shuffle((S.spawn || SPAWN).filter(p => !blocked(p[0], p[1]) && !zones.some(q => Math.abs(p[0] - q.P.x) < q.P.w / 2 + 0.9 && Math.abs(p[1] - q.P.z) < q.P.d / 2 + 0.9)));
-    const items = shuffle(free ? free.items.slice() : drawItems(r)).map((o, i) => {
-      const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
+    const items = shuffle(rush ? rush.items.slice() : free ? free.items.slice() : drawItems(r)).map((o, i) => {
+      const look = S.look[o.n] || rush.look, g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
       const mark = label(SEASON[o.season] ? SEASON[o.season].e : o.today ? '⭐' : '!', SEASON[o.season] ? SEASON[o.season].c : o.today ? '#d9a21b' : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
       const item = { kind: 'item', i, o, look, g, model, shadow, mark, ready: !o.prep, done: false, name: o.n };
@@ -385,7 +386,7 @@ const R3 = (() => {
       return item;
     });
     const W = makeWalker(V, { blocked }), me = W.me;
-    const bunnies = S.bunnies === false ? [] : [0, 1, 2].map(k => {
+    const bunnies = S.bunnies === false || rush ? [] : [0, 1, 2].map(k => {
       const g = dustBunny(); g.position.set(-2 + k * 2.3, 0, 3 - k); scene.add(g); blob(g, 0.3);
       const h = mesh(new T.SphereGeometry(0.55, 8, 6), hitMat, 0, 0.3, 0, g);
       const b = { kind: 'bunny', g, gone: false, tx: g.position.x, tz: g.position.z, wait: k }; h.userData = b; hits.push(h); return b;
@@ -394,8 +395,9 @@ const R3 = (() => {
     let held = null, prep = null, left = items.length, ended = false, nearLabel = '', finding = null;
     const actBtn = $('#act'), tag = $('#tag');
     const leftText = () => `남은 물건 ${left}`;
-    updHud(st, leftText());
-    setTip('', free ? free.tip : (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
+    const hud = () => (rush ? rush.hud() : updHud(st, leftText()));
+    hud();
+    setTip('', rush ? rush.tip : free ? free.tip : (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
     V.anchor = () => me.g.position.clone().setY(held ? 4.3 : 2.8);
 
@@ -433,10 +435,10 @@ const R3 = (() => {
     }
     /* ----- 작업대: 물건을 크게 놓고 직접 떼고, 따르고, 헹구고, 접어요 ----- */
     let bench = null;
-    function openBench(spec, done) {
+    function openBench(spec, done, sec) { // sec: 타임어택에서 한 단계마다 더해 주는 시간
       W.frozen = true; W.goal = null; W.move.x = W.move.y = 0;
       const sc = $('.screen'); sc.classList.add('benching');
-      bench = R3.bench(V, spec, () => { bench = null; sc.classList.remove('benching'); W.frozen = false; done(); });
+      bench = R3.bench(V, spec, () => { bench = null; sc.classList.remove('benching'); W.frozen = false; done(); }, rush && (() => rush.step(sec)));
     }
     function addPrep(amount) {
       if (!prep) return;
@@ -452,6 +454,7 @@ const R3 = (() => {
       const it = prep.it; prep = null; W.frozen = false; V.focus = null;
       $('#prep').classList.add('hide');
       it.model.scale.set(1, 1, 1); it.model.rotation.z = 0;
+      if (rush) rush.step();
       prepped(it);
     }
     function prepped(it) {
@@ -486,14 +489,15 @@ const R3 = (() => {
       const any = free && free.kind === 'place'; // 내 옷장은 어디에 넣든 내 마음
       if ((any || zone.id === it.o.to) && !it.stowed) { // 넣기 전에 옷은 개고, 책은 바로 돌려요
         const job = R3.stowJob && R3.stowJob(it, zone);
-        if (job) { W.goal = null; return openBench(job.spec, () => { it.stowed = job.model(); place(zone); }); }
+        if (job) { W.goal = null; return openBench(job.spec, () => { it.stowed = job.model(); place(zone); }, 2); } // 개기·책 돌리기는 금방 끝나요
       }
       if (!any && zone.id !== it.o.to) {
         const zc = r.zones.find(z => z.id === it.o.to);
-        addMiss(st); updHud(st, leftText()); SFX.bad(); W.shake = 0.7; W.goal = null;
-        V.say('음… 여기는 아니야!'); setTip('bad', `❌ 음… 여기는 아니야! 힌트: ${it.o.hint || zc.desc}`); return;
+        W.shake = 0.7; W.goal = null; V.say('음… 여기는 아니야!');
+        if (rush) return rush.miss(`힌트: ${it.o.hint || zc.desc}`);
+        addMiss(st); hud(); SFX.bad(); setTip('bad', `❌ 음… 여기는 아니야! 힌트: ${it.o.hint || zc.desc}`); return;
       }
-      held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (!any) { addScore(st); DEX.add(m.id, it.o.n); } else it.o.at = zone.id;
+      held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (rush) DEX.add(m.id, it.o.n); else if (!any) { addScore(st); DEX.add(m.id, it.o.n); } else it.o.at = zone.id;
       showZones(false); tag.classList.add('hide');
       const P = zone.P, own = it.look.slot || (it.look.slotAt && it.look.slotAt[zone.id]), k = own ? 0 : zone.n++, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
       const from = it.g.position.clone(), to = new T.Vector3(P.x + s[0], s[1] + lift, P.z + s[2]);
@@ -505,12 +509,13 @@ const R3 = (() => {
         it.g.position.lerpVectors(from, to, t); it.g.position.y += Math.sin(t * Math.PI) * 1.3;
         it.g.scale.lerpVectors(s0, s1, t);
       }, () => {
-        V.burst(to.clone().setY(to.y + 0.5), zone.z.c, 16); if (any) SFX.pick(); else SFX.ok(st.combo); W.hop = 0.5;
+        V.burst(to.clone().setY(to.y + 0.5), zone.z.c, 16); if (any) SFX.pick(); else if (!rush) SFX.ok(st.combo); W.hop = 0.5;
         if (P.vanish) V.tween(0.25, t => it.g.scale.setScalar(Math.max(0.001, 1 - t)), () => scene.remove(it.g));
         if (S.onPlace) S.onPlace(ctx, it, zone, left, items.length);
       });
       V.say(any ? '여기에 두자!' : ['좋았어!', '반짝!', '제자리 찾았다!', '깔끔해!'][left % 4], 1.4);
-      setTip('ok', any ? `「${it.name}」 → ${zone.z.name}` : '⭕ ' + it.o.tip); updHud(st, leftText());
+      if (rush) { ended = true; W.frozen = true; return rush.done(it.o.tip); }
+      setTip('ok', any ? `「${it.name}」 → ${zone.z.name}` : '⭕ ' + it.o.tip); hud();
       if (left === 0 && free) { later(900, free.done); return; }
       if (left === 0) {
         ended = true; W.frozen = true;
@@ -529,7 +534,7 @@ const R3 = (() => {
     }
     function popBunny(b) {
       if (b.gone) return;
-      b.gone = true; scene.remove(b.g); st.score += 50; updHud(st, leftText()); SFX.hit();
+      b.gone = true; scene.remove(b.g); st.score += 50; hud(); SFX.hit();
       V.burst(b.g.position.clone().setY(0.4), '#d8d2c8', 14); V.say('먼지 뭉치를 잡았다! +50', 1.4);
     }
     function findNear() {
@@ -611,7 +616,7 @@ const R3 = (() => {
           it.g.position.copy(home.get(it)); it.g.scale.setScalar(it.look.size || 1.35); scene.add(it.g);
           it.done = false; o.at = null; left++; it.mark.visible = true; it.shadow.visible = true; it.hit.visible = true;
         });
-        updHud(st, leftText());
+        hud();
       },
       // 옷장 문을 닫고(넣은 것을 감추고) 기억해서 찾기
       find(onZone) { finding = onZone; showZones(true); items.forEach(it => { if (it.done) it.g.visible = false; }); const l = $('#left'); if (l) l.remove(); },
