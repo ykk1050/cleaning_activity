@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.035';
+const VERSION = 'v1.036';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -403,6 +403,7 @@ function startMission(m) {
   DEX.reset();
   if (m.quiz) m.qz = shuffle(m.quiz).slice(0, 3);
   if (m.id === 'boss') return startBoss();
+  if (m.id === 'digital') return startTablet(m);
   if (R3.ok()) { if (m.type === 'clean') R3.clean(m); else R3.sort(m); }
   else if (m.type === 'clean') startClean(m); else startSort(m);
 }

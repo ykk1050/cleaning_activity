@@ -162,7 +162,8 @@ const R3 = (() => {
     const corners = (opt.corners || ROOM_CORNERS).map(c => new T.Vector3(...c));
     const fitL = opt.fitL || [0.72, -0.98], fitP = opt.fitP || [0.62, -0.58];
     const tweens = [], sparks = [];
-    let bubbleT = 0;
+    const baseView = { dir: camDir, home, corners, fitL, fitP };
+    let bubbleT = 0, stage = null; // stage: 손질 작업대를 가까이에서 볼 때의 카메라
     const V = {
       scene, camera, holder, hemi, W: 0, H: 0, time: 0, base: 30, dead: false,
       onStep: null, onDispose: [], focus: null, follow: null, anchor: null,
@@ -184,13 +185,22 @@ const R3 = (() => {
         ray.setFromCamera(ndc, camera);
         return ray.intersectObjects(hits, false).map(h => h.object.userData);
       },
-      floorPoint() { return ray.ray.intersectPlane(floorPlane, new T.Vector3()); }
+      floorPoint() { return ray.ray.intersectPlane(floorPlane, new T.Vector3()); },
+      planePoint(plane) { return ray.ray.intersectPlane(plane, new T.Vector3()); },
+      // 작업대로 카메라를 옮겨요 (null이면 방으로 돌아와요)
+      setStage(o) {
+        stage = o ? { dir: new T.Vector3(...o.dir).normalize(), home: new T.Vector3(...o.home), corners: o.corners.map(c => new T.Vector3(...c)), fitL: o.fitL, fitP: o.fitP } : null;
+        resize(); const S = stage || baseView;
+        if (!stage) target.copy(home);
+        camera.position.copy(S.dir).multiplyScalar(V.base).add(S.home); camera.lookAt(S.home); camera.updateMatrixWorld();
+      }
     };
     const ray = new T.Raycaster(), ndc = new T.Vector2(), floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 
     function resize() {
       V.W = holder.clientWidth || innerWidth; V.H = holder.clientHeight || innerHeight;
       renderer.setSize(V.W, V.H, false); camera.aspect = V.W / V.H; camera.updateProjectionMatrix();
+      const { dir: camDir, home, corners, fitL, fitP } = stage || baseView;
       const port = V.H > V.W, v = new T.Vector3(), hi = (port ? fitP : fitL)[0], lo = (port ? fitP : fitL)[1];
       camera.clearViewOffset();
       let minY = 0, maxY = 0, base;
@@ -239,9 +249,12 @@ const R3 = (() => {
         }
         // 카메라: 평소에는 캐릭터를 살짝 따라가고, 손질할 때는 가까이
         const f = V.focus;
+        if (stage) { camera.position.copy(stage.dir).multiplyScalar(V.base).add(stage.home); camera.lookAt(stage.home); }
+        else {
         const want = f ? f.pos() : V.follow ? new T.Vector3(home.x + V.follow.x * 0.06, home.y, home.z + V.follow.z * 0.05) : home;
         target.lerp(want, Math.min(1, dt * 4));
         camera.position.lerp(camDir.clone().multiplyScalar(f ? V.base * f.k : V.base).add(target), Math.min(1, dt * 4)); camera.lookAt(target);
+        }
       }
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
@@ -324,7 +337,6 @@ const R3 = (() => {
 
   const VIEW_HTML = '<div class="r3d-view" id="view"></div>';
   const PLAY_HTML = `<div class="r3d-bubble hide" id="bubble"></div><div class="r3d-tag hide" id="tag"></div>
-    <div class="r3d-chips" id="prepChips"></div>
     <div class="r3d-prep hide" id="prep"><p id="prepText"></p><div class="r3d-bar"><i id="prepBar"></i></div></div>
     <div class="r3d-stick" id="stick"><i id="knob"></i></div>
     <button class="btn big r3d-act" id="act" disabled>물건에 다가가요</button>`;
@@ -341,7 +353,7 @@ const R3 = (() => {
   function sortRound(st) {
     const m = st.m, free = st.free || null; // free: 나만의 옷장(어디에나 넣기·찾기·돌보기)
     const r = free ? free.round : resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
-    R3.season = r.season;
+    R3.season = r.season; R3.roomClear = (S.view || {}).clear || '#fff0d2';
     screen('r3d', VIEW_HTML + hudHtml(free ? '나만의 옷장' : m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
@@ -404,42 +416,27 @@ const R3 = (() => {
       else if (free && free.picked) free.picked(it.o);
       else setTip('', `「${it.name}」${eul(it.name)} 들었어요. 어디에 두어야 할까요?`);
     }
-    /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 · pull 끌어서 떼기 · drop 끌어다 놓기) ----- */
-    const GICON = { wipe: '🧽', shake: '↔️', tap: '👆', hold: '🤏', pull: '👉', drop: '📰' };
-    const GHINT = { wipe: '손가락으로 물건 위를 쓱쓱 문질러요', shake: '손가락을 좌우로 크게 흔들어요', tap: '물건을 톡톡 여러 번 눌러요', hold: '물건을 꾹 누르고 있어요', press: '손가락으로 물건을 꾹 눌러 납작하게 만들어요 (떼면 다시 부풀어요)', pull: '붙어 있는 것을 끌어서 떼어 내요', drop: '끌어다 물건 위에 놓아요' };
+    /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 ), 떼기·따르기·헹구기처럼 물건을 직접 만지는 손질은 작업대(prep3d.js)에서 해요 ----- */
+    const GICON = { wipe: '🧽', shake: '↔️', tap: '👆' };
+    const GHINT = { wipe: '손가락으로 물건 위를 쓱쓱 문질러요', shake: '손가락을 좌우로 크게 흔들어요', tap: '물건을 톡톡 여러 번 눌러요' };
     const minDim = () => Math.min(V.W, V.H);
     const itemPx = () => V.px(held.g.position.clone().setY(held.g.position.y + 0.35));
     const inItem = (e, k = 1) => { const c = itemPx(), r = V.holder.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - c.x, e.clientY - r.top - c.y) < minDim() * 0.26 * k; };
     function beginPrep(it) {
+      if (it.look.recipe) return openBench(R3.recipes[it.look.recipe](it), () => prepped(it));
       const g = it.look.gest || { t: 'wipe' };
-      prep = { it, v: 0, g, chips: [], holding: false, ref: 0, dir: 0, tilt: 0 };
+      prep = { it, v: 0, g, ref: 0, dir: 0, tilt: 0 };
       W.frozen = true; W.move.x = W.move.y = 0;
       V.focus = { pos: () => me.g.position.clone().setY(1.6), k: 0.42 };
       $('#prep').classList.remove('hide'); $('#prepText').textContent = (GICON[g.t] || '✋') + ' ' + (it.look.verb || GHINT[g.t]); $('#prepBar').style.width = '0%';
-      const box = $('#prepChips'); box.innerHTML = '';
-      (g.chips || []).forEach((c, i, arr) => {
-        const el = document.createElement('div'); el.className = 'r3d-chip'; el.innerHTML = `<b>${c.e}</b><small>${c.l}</small>`;
-        const ch = { el, i, n: arr.length, done: false, drag: null };
-        el.addEventListener('pointerdown', e => { if (ch.done) return; e.stopPropagation(); try { el.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } ch.drag = { x: e.clientX, y: e.clientY }; el.classList.add('drag'); SFX.tap(); });
-        el.addEventListener('pointermove', e => {
-          if (!ch.drag || ch.done) return; ch.drag = { x: e.clientX, y: e.clientY };
-          const c0 = itemPx(), r = V.holder.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - c0.x, e.clientY - r.top - c0.y);
-          if (g.t === 'pull' ? d > minDim() * 0.34 : d < minDim() * 0.13) chipDone(ch);
-        });
-        ['pointerup', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => { ch.drag = null; el.classList.remove('drag'); }));
-        prep.chips.push(ch); box.appendChild(el);
-      });
       setTip('', `손질 먼저! 「${it.o.prep.label}」 — ${GHINT[g.t]}`);
     }
-    function chipDone(ch) {
-      if (ch.done || !prep) return;
-      ch.done = true; ch.drag = null; ch.el.classList.remove('drag'); ch.el.classList.add('gone');
-      SFX.tone(520 + ch.i * 140, 0.08, 'triangle', 0.1); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#ffd24a', 8);
-      if (prep.g.t === 'drop') { // 신문지가 한 장씩 덮여요
-        const n = prep.chips.filter(c => c.done).length, sh = new T.Mesh(new T.BoxGeometry(0.92, 0.03, 0.72), new T.MeshLambertMaterial({ color: n % 2 ? '#e4dec9' : '#f1ecdc' }));
-        sh.position.set((n - 2) * 0.03, 0.08 + n * 0.035, 0); sh.rotation.y = (n - 2) * 0.22; prep.it.model.add(sh);
-      }
-      addPrep(1 / ch.n);
+    /* ----- 작업대: 물건을 크게 놓고 직접 떼고, 따르고, 헹구고, 접어요 ----- */
+    let bench = null;
+    function openBench(spec, done) {
+      W.frozen = true; W.goal = null; W.move.x = W.move.y = 0;
+      const sc = $('.screen'); sc.classList.add('benching');
+      bench = R3.bench(V, spec, () => { bench = null; sc.classList.remove('benching'); W.frozen = false; done(); });
     }
     function addPrep(amount) {
       if (!prep) return;
@@ -447,15 +444,17 @@ const R3 = (() => {
       $('#prepBar').style.width = (prep.v * 100) + '%';
       const it = prep.it, t = prep.g.t;
       if (t === 'wipe') it.model.rotation.z = Math.sin(prep.v * 40) * 0.3;
-      if (t === 'press') { it.model.scale.y = 1 - 0.62 * prep.v; it.model.scale.x = it.model.scale.z = 1 + 0.25 * prep.v; }
       if (t === 'tap') { it.model.scale.y = 1 - 0.55 * prep.v; it.model.scale.x = it.model.scale.z = 1 + 0.18 * prep.v; }
       if (t === 'wipe' && Math.random() < amount * 14) { SFX.tone(400 + prep.v * 500, 0.05, 'triangle', 0.08); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#bfe9ff', 2); }
       if (prep.v >= 0.999) donePrep();
     }
     function donePrep() {
       const it = prep.it; prep = null; W.frozen = false; V.focus = null;
-      $('#prep').classList.add('hide'); $('#prepChips').innerHTML = '';
+      $('#prep').classList.add('hide');
       it.model.scale.set(1, 1, 1); it.model.rotation.z = 0;
+      prepped(it);
+    }
+    function prepped(it) {
       it.ready = true; it.name = it.o.prep.n || it.o.n; tag.textContent = it.name;
       if (it.look.after) { const next = it.look.after(); it.g.remove(it.model); it.model = next; it.g.add(next); }
       SFX.prep(); V.burst(it.g.position.clone().setY(it.g.position.y + 0.3), '#ffd24a', 18);
@@ -466,7 +465,6 @@ const R3 = (() => {
       if (g === 'wipe') { lastPrep = inItem(e) ? { x: e.clientX, y: e.clientY } : null; if (!lastPrep) V.say('물건 위를 문질러요!', 1.2); }
       else if (g === 'shake') { lastPrep = { x: e.clientX, y: e.clientY }; prep.ref = e.clientX; prep.dir = 0; }
       else if (g === 'tap') { if (inItem(e, 1.2)) { SFX.tone(300 + prep.v * 400, 0.06, 'square', 0.08); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#bfe9ff', 3); addPrep(1 / (prep.g.n || 5)); } else V.say('물건을 눌러요!', 1.2); }
-      else if (g === 'hold' || g === 'press') { if (inItem(e, 1.2)) prep.holding = true; else V.say('물건을 꾹 눌러요!', 1.2); }
     }
     function prepMove(e) {
       if (!prep) return; const g = prep.g.t;
@@ -482,10 +480,14 @@ const R3 = (() => {
         lastPrep = { x, y: e.clientY };
       }
     }
-    function prepUp() { lastPrep = null; if (prep) prep.holding = false; }
+    function prepUp() { lastPrep = null; }
     function place(zone) {
-      const it = held; if (!it || prep) return;
+      const it = held; if (!it || prep || bench) return;
       const any = free && free.kind === 'place'; // 내 옷장은 어디에 넣든 내 마음
+      if ((any || zone.id === it.o.to) && !it.stowed) { // 넣기 전에 옷은 개고, 책은 바로 돌려요
+        const job = R3.stowJob && R3.stowJob(it, zone);
+        if (job) { W.goal = null; return openBench(job.spec, () => { it.stowed = job.model(); place(zone); }); }
+      }
       if (!any && zone.id !== it.o.to) {
         const zc = r.zones.find(z => z.id === it.o.to);
         addMiss(st); updHud(st, leftText()); SFX.bad(); W.shake = 0.7; W.goal = null;
@@ -493,10 +495,10 @@ const R3 = (() => {
       }
       held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (!any) { addScore(st); DEX.add(m.id, it.o.n); } else it.o.at = zone.id;
       showZones(false); tag.classList.add('hide');
-      const P = zone.P, k = zone.n++, own = it.look.slot, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
+      const P = zone.P, own = it.look.slot || (it.look.slotAt && it.look.slotAt[zone.id]), k = own ? 0 : zone.n++, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
       const from = it.g.position.clone(), to = new T.Vector3(P.x + s[0], s[1] + lift, P.z + s[2]);
       const gr = it.look.grow || P.grow || 1.15, s0 = it.g.scale.clone(), s1 = Array.isArray(gr) ? new T.Vector3(...gr) : new T.Vector3(gr, gr, gr);
-      const sm = (it.look.stored && it.look.stored(zone.id)) || (P.store && P.store(it));
+      const sm = it.stowed || (it.look.stored && it.look.stored(zone.id)) || (P.store && P.store(it));
       if (sm) { it.g.remove(it.model); it.model = sm; it.g.add(sm); }
       it.model.rotation.set(0, 0, 0);
       V.tween(0.55, t => {
@@ -537,8 +539,7 @@ const R3 = (() => {
       return best;
     }
     function act() {
-      if (ended) return;
-      if (prep) return;
+      if (ended || prep || bench) return;
       const t = findNear(); if (!t) return;
       if (t.kind === 'item') pickUp(t); else if (finding) finding(t.id); else place(t);
     }
@@ -549,6 +550,7 @@ const R3 = (() => {
     const view = V.holder; let lastPrep = null;
     view.addEventListener('pointerdown', e => {
       if (ended) return;
+      if (bench) return bench.down(e);
       if (prep) { prepDown(e); return; }
       const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held && !finding) : true);
       const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && (held || finding)) || null;
@@ -563,27 +565,15 @@ const R3 = (() => {
       const p = V.floorPoint();
       if (p) W.goTo(p.x, p.z);
     });
-    view.addEventListener('pointermove', prepMove);
-    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, prepUp));
+    view.addEventListener('pointermove', e => { if (bench) bench.move(e); else prepMove(e); });
+    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, e => { if (bench) bench.up(e); else prepUp(); }));
 
     V.onStep = dt => {
       const time = V.time;
+      if (bench) { bench.step(dt); actBtn.style.display = 'none'; return; }
       W.update(dt);
       if (prep) {
-        const g = prep.g.t, c0 = itemPx();
-        const nowT = performance.now(), real = Math.min(0.25, (nowT - (prep.lastT || nowT)) / 1000); prep.lastT = nowT;
-        if (g === 'press') {
-          if (prep.holding) { addPrep(real / (prep.g.sec || 1.8)); if (prep && Math.random() < dt * 6) { SFX.tone(260 + prep.v * 300, 0.05, 'square', 0.06); V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.3), '#dfe6ea', 2, 0.5); } }
-          else if (prep.v > 0) addPrep(-real * 0.6 / (prep.g.sec || 1.8));
-        }
-        if (g === 'hold' && prep.holding) { addPrep(real / (prep.g.sec || 2.2)); if (prep && Math.random() < dt * 8) V.burst(prep.it.g.position.clone().setY(prep.it.g.position.y + 0.6), '#dfe6ea', 2, 0.5); }
-        if (prep && g === 'shake') { prep.it.model.rotation.z = prep.tilt; prep.tilt *= 0.9; }
-        if (prep) prep.chips.forEach(ch => {
-          if (ch.done || ch.drag) { if (ch.drag) { const r = V.holder.getBoundingClientRect(); ch.el.style.left = (ch.drag.x - r.left) + 'px'; ch.el.style.top = (ch.drag.y - r.top) + 'px'; } return; }
-          const R = minDim(), ang = (ch.i + 0.5) / ch.n * Math.PI - Math.PI / 2 + (prep.g.t === 'drop' ? 0 : 0.3);
-          const rr = prep.g.t === 'drop' ? R * 0.34 : R * 0.15;
-          ch.el.style.left = (c0.x + Math.cos(ang) * rr * (prep.g.t === 'drop' ? 1.3 : 1)) + 'px'; ch.el.style.top = (c0.y + Math.sin(ang) * rr + (prep.g.t === 'drop' ? R * 0.1 : R * 0.04)) + 'px';
-        });
+        if (prep.g.t === 'shake') { prep.it.model.rotation.z = prep.tilt; prep.tilt *= 0.9; }
       }
       if (held) {
         held.g.position.set(me.g.position.x, me.body.position.y * 1.2 + 2.45, me.g.position.z);
@@ -616,7 +606,7 @@ const R3 = (() => {
       takeBack(list) {
         list.forEach((o, i) => {
           const it = items.find(x => x.o === o); if (!it || !it.done) return;
-          const z = zones.find(q => q.id === o.at); if (z) z.n = Math.max(0, z.n - 1);
+          const z = zones.find(q => q.id === o.at); if (z && !(it.look.slotAt && it.look.slotAt[z.id])) z.n = Math.max(0, z.n - 1); it.stowed = null;
           scene.remove(it.g); it.g.remove(it.model); it.model = it.look.make(); it.g.add(it.model);
           it.g.position.copy(home.get(it)); it.g.scale.setScalar(it.look.size || 1.35); scene.add(it.g);
           it.done = false; o.at = null; left++; it.mark.visible = true; it.shadow.visible = true; it.hit.visible = true;
@@ -636,15 +626,17 @@ const R3 = (() => {
       bunny() { const b = bunnies.find(x => !x.gone); if (!b) return null; const r = V.holder.getBoundingClientRect(), c = V.px(b.g.position.clone().setY(0.3)); return { x: r.left + c.x, y: r.top + c.y, dist: Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z), left: bunnies.filter(x => !x.gone).length }; },
       kind: 'sort', items, zones, me,
       take(i) { if (!held && !items[i].done) { me.g.position.set(items[i].g.position.x, 0, items[i].g.position.z); pickUp(items[i]); } },
-      scrub() { while (prep) addPrep(0.2); },
-      prepInfo() { if (!prep) return null; const c = itemPx(), r = V.holder.getBoundingClientRect(); return { t: prep.g.t, x: r.left + c.x, y: r.top + c.y, v: prep.v, n: prep.chips.length, min: minDim() }; },
-      put(id) { place(zones.find(q => q.id === id)); },
+      scrub() { if (bench) bench.auto(); while (prep) addPrep(0.2); },
+      get bench() { return bench; },
+      prepInfo() { if (!prep) return null; const c = itemPx(), r = V.holder.getBoundingClientRect(); return { t: prep.g.t, x: r.left + c.x, y: r.top + c.y, v: prep.v, min: minDim() }; },
+      start(id) { place(zones.find(q => q.id === id)); },
+      put(id) { place(zones.find(q => q.id === id)); if (bench) bench.auto(); },
       get held() { return held; }, get left() { return left; }
     };
   }
 
   return {
     ok, debug: null, SCENES: {}, sort: sortStart, sortRound,
-    sortApi: null, kit: { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML, SPAWN, eul }
+    sortApi: null, bench: null, recipes: {}, stowJob: null, kit: { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML, SPAWN, eul }
   };
 })();

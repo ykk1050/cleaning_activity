@@ -32,7 +32,8 @@
     return list;
   }
   let fresh = [];
-  const got = () => save.dex || (save.dex = {});
+  const RENAMED = { 'trash:플라스틱 물병': 'trash:물이 든 페트병' }; // 이름이 바뀐 물건은 모은 기록을 이어 줘요
+  const got = () => { const d = save.dex || (save.dex = {}); Object.keys(RENAMED).forEach(k => { if (d[k]) { d[RENAMED[k]] = 1; delete d[k]; } }); return d; };
   window.DEX = {
     RARE, catalog,
     count: () => catalog().filter(x => got()[x.key]).length,
@@ -54,7 +55,7 @@
       const here = all.filter(x => x.mid === tab), have = x => !!got()[x.key];
       screen('dex', `<div class="dex-head"><button class="btn alt" id="back">← 방으로</button><h2>📖 정리 도감 <small>${DEX.count()}/${all.length}</small></h2></div>
         <div class="dex-tabs">${ms.map(m => { const l = all.filter(x => x.mid === m.id); return `<button class="dex-tab${m.id === tab ? ' on' : ''}" data-t="${m.id}">${m.icon} ${esc(m.short)} <small>${l.filter(have).length}/${l.length}</small></button>`; }).join('')}</div>
-        <div class="dex-info" id="info">물건을 누르면 정리 방법이 나와요. ❔는 아직 정리해 보지 않은 물건, ⭐는 타임어택에 드물게 나오는 물건이에요.</div>
+        <div class="dex-info" id="info">물건을 누르면 정리 방법이 나와요. ❔는 아직 정리해 보지 않은 물건, ⭐는 타임어택이나 태블릿에 드물게 나오는 물건이에요.</div>
         <div class="dex-grid">${here.map((x, i) => `<button class="dex-item${have(x) ? '' : ' no'}${x.rare ? ' rare' : ''}" data-i="${i}"><span class="ce">${have(x) ? icon(x.e) : '❔'}</span><span class="cn">${have(x) ? esc(x.n) : '???'}</span></button>`).join('')}</div>`);
       $('#back').onclick = () => { SFX.tap(); showHub(); };
       $('.dex-tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { SFX.tap(); DEX.show(b.dataset.t); } });

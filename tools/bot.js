@@ -7,7 +7,7 @@ window.tidyBot = async function () {
   const q = s => document.querySelector(s);
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(150); } return false; };
   const over = () => [...document.querySelectorAll('#app *')].filter(e => {
-    if (e.closest('.confetti,.deco,svg,.r3d-view,.hide')) return false;
+    if (e.closest('.confetti,.deco,svg,.r3d-view,.hide,.tb-drop,.tb-shots')) return false;
     const r = e.getBoundingClientRect();
     return r.width > 0 && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1);
   }).slice(0, 3).map(e => e.className || e.tagName).join('|');
@@ -21,8 +21,9 @@ window.tidyBot = async function () {
   for (const m of MISSIONS) {
     showHub(); check('hub');
     showIntro(m); check('intro ' + m.id); q('#go').click();
-    await until(() => q('.r3d') || q('.card') || q('.result'), 4000); await sleep(300);
-    if (q('.r3d') && m.type === 'clean') {
+    await until(() => q('.tablet') || q('.r3d') || q('.card') || q('.result'), 4000); await sleep(300);
+    if (q('.tablet')) { check('tablet home'); await TABLET.auto(() => check('tablet')); await until(() => q('.result'), 5000); }
+    else if (q('.r3d') && m.type === 'clean') {
       check('clean3d');
       for (let g = 0; g < 500 && !q('.result'); g++) { const s = R3.debug.next(); if (s === 'quiz') check('clean3d quiz'); await sleep(s === 'wait' || s === 'quiz' ? 300 : 120); }
       await until(() => q('.result'), 9000);

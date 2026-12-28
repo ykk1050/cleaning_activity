@@ -139,6 +139,17 @@
       spots.forEach(s => { s.ring.visible = !s.gone; });
       setTip('', '먼지떨이를 들었어요! 먼지가 쌓인 곳 3군데를 찾아 톡톡 여러 번 두드려 털어요. (높은 곳부터!)');
     }
+    // 다 쓴 먼지떨이는 바로 도구함에 갖다 놓아요
+    let dusterBack = false;
+    const tBack = { x: S.cab.x, z: S.cab.z, near: () => rectDist(p, S.cab) < 0.95, on: () => dusterBack, text: '📥 먼지떨이 갖다 놓기', act: putDuster };
+    hit(new T.BoxGeometry(2.0, 2.7, 1.4), S.cab.x, 1.3, S.cab.z, tBack);
+    function putDuster() {
+      if (!dusterBack) return;
+      dusterBack = false; tool = null; W.arms = 0; W.goal = null; W.face(S.cab.x, S.cab.z);
+      me.body.remove(dusterG); cabG.add(dusterG); dusterG.position.set(-0.45, 0.1, -0.15); dusterG.rotation.set(0, 0, 0.4); dusterG.scale.setScalar(0.95);
+      addScore(st); SFX.ok(st.combo); W.hop = 0.5; V.burst(new T.Vector3(S.cab.x, 1.2, S.cab.z + 0.4), '#f27ba6', 14);
+      next('먼지떨이를 제자리에 두었어요! 이제 무엇을 할 차례일까요?');
+    }
     function dust(s) {
       if (s.gone || tool !== 'duster' || busy) return;
       busy = true; W.frozen = true; W.face(s.x, s.z); SFX.prep();
@@ -151,8 +162,7 @@
         addScore(st); SFX.ok(st.combo); hud(); spotsLeft--;
         [-0.5, 0.5].forEach(dx => addPile(Math.max(-5.2, Math.min(5.2, p.x + dx)), Math.min(4.2, p.z + 0.5 + Math.abs(dx) * 0.6)));
         if (spotsLeft > 0) return setTip('ok', `⭕ 탈탈! 먼지가 바닥으로 떨어졌어요. 남은 곳 ${spotsLeft}군데`);
-        tool = null; W.arms = 0; dusterG.position.set(-0.2, 0.75, -0.36); dusterG.rotation.set(0, 0, 0.5); dusterG.scale.setScalar(0.7);
-        next('먼지가 모두 바닥으로 떨어졌어요! 이제 무엇을 할 차례일까요?');
+        dusterBack = true; setTip('ok', '⭕ 먼지를 다 떨었어요! 다 쓴 먼지떨이는 청소 도구함에 갖다 놓아요.'); V.say('먼지떨이 제자리로!', 2);
       });
     }
 
@@ -226,12 +236,12 @@
 
     /* 4. 청소 도구 정리 */
     tagAt('청소 도구함', '#3bb8a5', S.cab.x, 2.45, S.cab.z);
-    const tCab = { x: S.cab.x, z: S.cab.z, near: () => rectDist(p, S.cab) < 0.95, on: () => !held, text: '📥 도구 정리하기', act: stow };
+    const tCab = { x: S.cab.x, z: S.cab.z, near: () => rectDist(p, S.cab) < 0.95, on: () => !held && tool !== 'duster', text: '📥 도구 정리하기', act: stow };
     hit(new T.BoxGeometry(1.9, 2.6, 1.3), S.cab.x, 1.3, S.cab.z, tCab);
     function stow() {
       if (!need(4)) return;
       ended = true; W.frozen = true; W.face(S.cab.x, S.cab.z); SFX.pick();
-      [[dusterG, -0.45, 0.4], [broomG, -0.1, 0.12], [mopG, 0.1, -0.12]].forEach((d, i) => {
+      [[broomG, -0.1, 0.12], [mopG, 0.1, -0.12]].forEach((d, i) => {
         d[0].parent.remove(d[0]); cabG.add(d[0]); d[0].position.set(d[1], 0.1, -0.15 + i * 0.08); d[0].rotation.set(0, 0, d[2]); d[0].scale.setScalar(0.01);
         V.tween(0.4 + i * 0.15, t => d[0].scale.setScalar(Math.max(0.01, t * 0.95)));
       });
@@ -242,7 +252,7 @@
       later(3200, () => finish(m, st));
     }
 
-    const targets = [tWin, ...toys, tBox, tDuster, ...spots, tBroom, tCab];
+    const targets = [tWin, ...toys, tBox, tBack, tDuster, ...spots, tBroom, tCab];
     const findNear = () => (busy || ended ? null : targets.concat(pileTargets).find(t => t.on() && t.near()) || null);
     const act = () => { const t = findNear(); if (t) t.act(); };
     const actBtn = $('#act'); actBtn.onclick = act; W.onAct = act;
@@ -277,7 +287,7 @@
       if ((tool === 'broom' || tool === 'mop') && !scrub) (tool === 'broom' ? broomG : mopG).rotation.z = W.moving ? Math.sin(time * 12) * 0.25 : 0;
       if (tool === 'broom') piles.forEach((q, i) => { if (!q.gone) q.g.position.y = Math.abs(Math.sin(time * 4 + i)) * 0.08; });
       if (breeze && Math.random() < dt * 5) V.burst(new T.Vector3(0.9 + Math.random() * 1.5, 1.6 + Math.random() * 1.0, -4.9), '#ffffff', 1, 0.2);
-      const t = findNear(), lb = ended ? '🎉 청소 끝!' : t ? t.text : tool === 'broom' ? '먼지 뭉치를 눌러서 쓸어요' : tool === 'mop' ? '얼룩을 쓱쓱 문질러요' : tool === 'duster' ? '먼지를 톡톡 두드려요' : held ? '장난감 상자로 가요' : '할 일을 찾아 다가가요';
+      const t = findNear(), lb = ended ? '🎉 청소 끝!' : t ? t.text : tool === 'broom' ? '먼지 뭉치를 눌러서 쓸어요' : tool === 'mop' ? '얼룩을 쓱쓱 문질러요' : dusterBack ? '청소 도구함으로 가요' : tool === 'duster' ? '먼지를 톡톡 두드려요' : held ? '장난감 상자로 가요' : '할 일을 찾아 다가가요';
       actBtn.style.display = t ? '' : 'none';
       if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
     };
@@ -292,7 +302,7 @@
         if (busy || ended) return 'wait';
         if (step === 0) { openWindow(); return 'window'; }
         if (step === 1) { const t = toys.find(x => !x.done); if (!held) pickToy(t); else putToy(); return 'toy'; }
-        if (step === 2) { if (tool !== 'duster') takeDuster(); else { const s = spots.find(x => !x.gone); p.set(s.stand[0], 0, s.stand[1]); dust(s); } return 'dust'; }
+        if (step === 2) { if (dusterBack) putDuster(); else if (tool !== 'duster') takeDuster(); else { const s = spots.find(x => !x.gone); p.set(s.stand[0], 0, s.stand[1]); dust(s); } return 'dust'; }
         if (step === 3) { if (!tool) takeBroom(); else if (tool === 'broom') { const q = piles.find(x => !x.gone); if (q) sweepOne(q); } else { const q = stains.find(x => !x.gone); if (q) cleanStain(q); } return 'floor'; }
         if (step === 4) { stow(); return 'stow'; }
         return 'done';
@@ -338,7 +348,7 @@
     const add = (model, x, y, z, s = 1.2, ry = 0) => { model.position.set(x, y, z); model.scale.multiplyScalar(s); model.rotation.y = ry; scene.add(model); return model; };
     // 어질러진 모습: 미션을 끝내면 정리된 모습으로 바뀌어요
     if (done('room')) {
-      const b = M.blanket(true); b.scale.set(3.1, 1, 3.3); add(b, -4.5, 0.82, -2.55, 1); add(M.bear(), 4.6, 0.55, 3.2, 1.1); add(M.foldedUmbrella(), 5.4, 0.15, -1.6, 1.1);
+      const b = M.blanket(true); b.scale.set(3.1, 1, 3.3); add(b, -4.5, 0.82, -2.55, 1); add(M.bear(), 4.6, 0.55, 3.2, 1.1); add(M.stoodUmbrella(), 5.4, 0.06, -1.6, 1.1);
     } else {
       add(M.blanket(false), -4.4, 0.8, -2.4, 2.2); add(M.umbrella(false), 1.7, 0, -0.5); add(M.soccer(false), -1.0, 0, 1.5); add(M.bear(), 1.0, 0, 1.6, 1.2, 0.5); add(M.socks(), -0.5, 0, -0.7); add(M.emptyBox(), 2.3, 0, 0.9, 1.1, 0.4);
     }

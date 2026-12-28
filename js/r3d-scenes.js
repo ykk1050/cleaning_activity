@@ -3,7 +3,7 @@
 (() => {
   if (!window.THREE) return;
   const { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, face, label, emojiSprite, shell } = R3.kit;
-  const PI = Math.PI, SHADE = mat('#000000', false, 0.28), LIGHT = mat('#ffffff', false, 0.45);
+  const PI = Math.PI, SHADE = mat('#000000', false, 0.28), LIGHT = mat('#ffffff', false, 0.45), WATER = mat('#5cbcf2', false, 0.75);
 
   /* ================= 물건 모형 ================= */
   // 길쭉한 물건(x 방향으로 누운 것)을 세워요
@@ -150,6 +150,8 @@
   }
   function umbrella(open) { return open ? openUmbrella() : furled(true); }
   function foldedUmbrella() { return furled(false); }
+  // 우산꽂이에 꽂은 우산: 손잡이가 위, 뾰족한 끝이 아래
+  function stoodUmbrella() { const g = G(), q = furled(false); q.rotation.z = PI; q.position.y = 1.24; g.add(q); return g; }
 
 
   // 레고 블록: 돌기가 있는 벽돌 몇 개
@@ -180,9 +182,7 @@
   // 잼 병: 유리병 안에 빨간 잼, 금색 뚜껑과 상표
   function jar(clean) {
     const g = G(), glass = mat('#e2f4ff', false, 0.5);
-    cyl(g, 0.19, 0.19, 0.32, glass, 0, 0.16, 0, 18); cyl(g, 0.165, 0.165, 0.22, '#c2273d', 0, 0.14, 0, 16); ball(g, 0.05, '#e8574a', -0.05, 0.27, 0.05).scale.y = 0.5;
-    if (!clean) { cyl(g, 0.2, 0.2, 0.07, '#e8b83a', 0, 0.355, 0, 18); torus(g, 0.2, 0.012, '#c8962a', 0, 0.33, 0).rotation.x = PI / 2; cyl(g, 0.196, 0.196, 0.15, '#fff3b0', 0, 0.16, 0, 18); ball(g, 0.06, '#c2273d', 0, 0.17, 0.2).scale.set(1, 1, 0.3); }
-    else { const l = cyl(g, 0.2, 0.2, 0.07, '#e8b83a', 0.45, 0.04, 0.1, 18); l.rotation.z = 0.06; }
+    cyl(g, 0.19, 0.19, 0.32, glass, 0, 0.16, 0, 18); if (!clean) { cyl(g, 0.165, 0.165, 0.22, '#c2273d', 0, 0.14, 0, 16); ball(g, 0.05, '#e8574a', -0.05, 0.27, 0.05).scale.y = 0.5; cyl(g, 0.2, 0.2, 0.07, '#e8b83a', 0, 0.355, 0, 18); torus(g, 0.2, 0.012, '#c8962a', 0, 0.33, 0).rotation.x = PI / 2; cyl(g, 0.196, 0.196, 0.15, '#fff3b0', 0, 0.16, 0, 18); ball(g, 0.06, '#c2273d', 0, 0.17, 0.2).scale.set(1, 1, 0.3); }
     return g;
   }
   // 남은 밥과 반찬: 밥그릇 + 작은 반찬 접시. 젖은 상태는 물이 흥건해요
@@ -490,6 +490,7 @@
   function bottle(kind, clean) {
     const g = G(), glass = kind === 'glass', c = glass ? mat('#5fbf8a', false, 0.8) : mat('#cdeeff', false, 0.6);
     cyl(g, 0.17, 0.17, 0.46, c, 0, 0.23, 0, 14); cyl(g, 0.07, 0.17, 0.14, c, 0, 0.53, 0, 14); cyl(g, 0.07, 0.07, 0.12, c, 0, 0.66, 0, 12);
+    if (!clean && !glass) cyl(g, 0.15, 0.15, 0.36, WATER, 0, 0.2, 0, 14);
     if (!clean) { cyl(g, 0.08, 0.08, 0.07, glass ? '#e8635a' : '#3b7dd8', 0, 0.74, 0, 12); cyl(g, 0.175, 0.175, 0.2, glass ? '#fff3b0' : '#6fcf97', 0, 0.24, 0, 14); }
     return g;
   }
@@ -637,8 +638,8 @@
       make: { x: 4.6, z: 3.3, w: 1.9, d: 1.1, ly: 1.85, build: F.make }
     },
     look: {
-      '마른 접이우산': { make: () => foldedUmbrella(), slot: [0, 0.15, 0] },
-      '젖은 우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), gest: { t: 'shake', n: 8 }, verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
+      '마른 접이우산': { make: () => foldedUmbrella(), stored: () => stoodUmbrella(), slot: [0, 0.06, 0] },
+      '젖은 우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => stoodUmbrella(), gest: { t: 'shake', n: 8 }, verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.06, 0] },
       '흙 묻은 축구공': { make: () => soccer(false), after: () => soccer(true), gest: { t: 'wipe' }, verb: '손가락으로 쓱쓱 문질러 흙을 닦아요!', slot: [-0.55, 0.62, 0.05] },
       '곰 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
       '퍼즐 조각': { make: puzzle, slot: [0.6, 0.74, 0.08] },
@@ -649,7 +650,7 @@
       '땀에 젖은 체육복': { make: () => lay('tee', '#6dbb72', { drops: 1 }), slot: [0.1, 0.8, -0.1] },
       '튼튼한 빈 상자': { make: emptyBox, slot: [-0.4, 0.82, 0] },
       '다 쓴 휴지 심': { make: tissueCore, slot: [0.45, 0.82, 0] },
-      '비 맞은 장우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => foldedUmbrella(), gest: { t: 'shake', n: 8 }, verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.15, 0] },
+      '비 맞은 장우산': { make: () => umbrella(false), after: () => umbrella(true), stored: () => stoodUmbrella(), gest: { t: 'shake', n: 8 }, verb: '좌우로 흔들어 물기를 털고 펼쳐 말려요!', slot: [0, 0.06, 0] },
       '레고 블록 한 줌': { make: lego, slot: [0.6, 0.74, 0.08] },
       '굴러다니는 인형': { make: bear, slot: [0.05, 0.55, -0.12] },
       '날마다 쓰는 지우개': { make: eraser, slot: [-0.55, 1.32, 0.15] },
@@ -671,11 +672,10 @@
     room: scene => { closetRoom(scene); const sun = emojiSprite(R3.season === 'winter' ? '❄️' : '☀️', 1.0); sun.position.set(-5.7, 3.1, 1.2); scene.add(sun); }, tip: '지금은 무더운 여름! 옷을 주워서 알맞은 곳에 넣어요. 들고 있으면 이름표 아래에 설명이 나와요.',
     places: {
       top: { x: -4.7, z: -4.4, w: 2.0, d: 1.1, ly: 2.85, grow: 0.9, build: g => { F.wardrobe(g, 2.0, 1.7); openBox(g, 1.84, 0.5, 0.98, '#3bb8a5', 1.7); },
-        slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], store: it => (it.look.g ? folded(it.look.c) : null) },
+        slots: [[-0.55, 1.8, 0], [0.02, 1.8, 0.04], [0.56, 1.8, 0]], folds: true, store: it => (it.look.g ? folded(it.look.c) : null) },
       hang: { x: -1.5, z: -4.45, w: 3.0, d: 0.9, ly: 3.05, build: F.rack, slots: [[-0.9, 2.4, 0], [0, 2.4, 0], [0.9, 2.4, 0]], store: it => (it.look.g ? hung(...it.look.g) : null) },
-      fold: { x: 2.4, z: -4.45, w: 2.2, d: 1.0, ly: 2.35, build: F.shelf2, slots: [[-0.52, 1.46, 0.05], [0.52, 1.46, 0.05], [0, 0.76, 0.18]], store: it => (it.look.g ? folded(it.look.c) : null) },
-      guard: { x: -5.05, z: 0.7, w: 1.1, d: 1.3, ly: 1.7, grow: 0.8, build: g => { box(g, 1.0, 0.7, 1.2, '#b9a6e8', 0, 0.35, 0); box(g, 1.08, 0.08, 1.28, '#8f6be8', 0, 0.74, 0); }, slots: [[-0.2, 0.8, -0.25], [0.2, 0.8, 0.25]] },
-      box: { x: 5.0, z: -1.4, w: 1.4, d: 1.4, ly: 1.75, grow: 0.85, build: F.divBox, slots: [[-0.3, 0.58, -0.3], [0.3, 0.58, 0.3], [0.3, 0.58, -0.3]], store: it => (it.look.g ? folded(it.look.c) : rolledSocks()) }
+      fold: { x: 2.4, z: -4.45, w: 2.2, d: 1.0, ly: 2.35, build: F.shelf2, folds: true, slots: [[-0.52, 1.46, 0.05], [0.52, 1.46, 0.05], [0, 0.76, 0.18]], store: it => (it.look.g ? folded(it.look.c) : null) },
+      box: { x: 5.0, z: -1.4, w: 1.4, d: 1.4, ly: 1.75, grow: 0.85, folds: true, build: F.divBox, slots: [[-0.3, 0.58, -0.3], [0.3, 0.58, 0.3], [0.3, 0.58, -0.3]], store: it => (it.look.g ? folded(it.look.c) : rolledSocks()) }
     },
     look: {
       '두꺼운 겨울 패딩': cl('padding', '#e8635a'),
@@ -696,15 +696,15 @@
       '짝 맞는 새 양말': { make: socks },
       '속옷 한 벌': cl('tank', '#ffe3ea', { h: 0.6 }),
       // 나만의 옷장에서만 놓는 것
-      '방충제': { make: () => moth(false), stored: () => moth(true) },
-      '제습제': { make: dehumid }
+      '방충제': { make: () => moth(false), stored: z => moth(z === 'hang'), slotAt: { top: [-0.72, 1.86, 0.32], hang: [0.45, 2.42, 0], fold: [-0.8, 0.78, 0.3], box: [-0.3, 0.56, 0.3] } },
+      '제습제': { make: dehumid, stored: () => dehumid(), slotAt: { top: [0.72, 1.8, 0.3], hang: [-0.45, 0.02, 0], fold: [0.78, 0.76, 0.28], box: [-0.3, 0.56, 0.3] } }
     }
   }, {
     room: closetRoom, tip: '옷을 오래 입으려면 잘 돌봐야 해요. 옷과 물건을 알맞은 곳으로 보내요!', cheer: '옷장이 깔끔해졌어!',
     places: {
       wash: { x: -4.6, z: -4.3, w: 1.5, d: 1.3, ly: 2.4, grow: 0.85, build: F.washer, slots: [[-0.18, 1.33, 0.02], [0.2, 1.4, 0.06]], store: it => crumple(it.look.c) },
       mend: { x: 4.9, z: 1.4, w: 1.4, d: 1.4, ly: 1.8, grow: 0.8, build: F.sewing, slots: [[-0.12, 0.6, 0], [0.14, 0.74, 0.04]], store: it => folded(it.look.c) },
-      in: { x: -0.9, z: -4.4, w: 2.6, d: 1.1, ly: 3.0, build: F.openWardrobe, slots: [[-0.85, 0.1, 0.15], [0.85, 0.1, 0.15]] },
+      in: { x: -0.9, z: -4.4, w: 2.6, d: 1.1, ly: 3.0, build: F.openWardrobe, folds: true, slots: [[0, 0.1, 0.15], [0.62, 0.1, 0.15]], store: it => (it.look.g ? folded(it.look.c) : null) },
       reuse: { x: 3.2, z: -4.3, w: 2.0, d: 1.1, ly: 2.5, build: F.ideaTable, slots: [[-0.5, 0.8, 0.12], [0.45, 0.8, 0.12]], store: it => folded(it.look.c) }
     },
     look: {
@@ -734,8 +734,8 @@
   SC.desk = [{
     room: studyRoom, tip: '책, 공책, 프린트물을 주워서 알맞은 칸에 정리해요.',
     places: {
-      book: { x: -4.2, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#e8635a', '#c14f47'), slots: [[-0.6, 0.9, 0.05], [-0.32, 0.9, 0.05], [-0.04, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
-      note: { x: -1.9, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#6c8cf5', '#4f6fd6'), slots: [[-0.6, 0.9, 0.05], [-0.36, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      book: { x: -4.2, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#e8635a', '#c14f47'), shelf: true, slots: [[-0.6, 0.9, 0.05], [-0.32, 0.9, 0.05], [-0.04, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
+      note: { x: -1.9, z: -4.5, w: 1.9, d: 0.9, ly: 2.6, grow: 1.35, build: g => F.bookStand(g, '#6c8cf5', '#4f6fd6'), shelf: true, slots: [[-0.6, 0.9, 0.05], [-0.36, 0.9, 0.05]], store: it => it.look.up && it.look.up() },
       file: { x: 0.6, z: -4.4, w: 2.0, d: 1.1, ly: 2.3, build: F.fileDesk, slots: [[-0.14, 1.03, -0.07], [0.12, 1.03, 0.07]], store: () => sheetUp() },
       low: { x: 3.3, z: -4.45, w: 2.0, d: 1.0, ly: 3.1, build: F.lowShelf, slots: [[-0.45, 0.1, 0.12], [0.45, 0.1, 0.14]], grow: 1 }
     },
@@ -767,39 +767,6 @@
     }
   }];
 
-  /* ----- 4. 디지털 대청소: 태블릿 속 세상 ----- */
-  const APP = { '어제도 한 게임 앱': '#4a90d9', '1년째 안 쓴 게임 앱': '#7c8794', '수학 문제 앱': '#6c8cf5', '영어 낱말 앱': '#4a90d9', '그림 그리기 앱': '#f27ba6', '음악 듣기 앱': '#8f6be8', '날씨 앱': '#3bb8a5', '기상 알람 앱': '#e8974a', '광고만 나오는 게임 앱': '#7c8794', '국어 사전 앱': '#4a90d9', '만화 보기 앱': '#8f6be8', '길 찾기 지도 앱': '#3bb8a5' };
-  const PHOTO = { '친구와 웃으며 찍은 조금 흐린 사진': '#ffe3a0', '흔들려서 흐린 사진': '#b8c0c4', '똑같은 사진 여러 장': '#ffe3ea', '다 본 긴 동영상': '#33333d', '가족 여행 사진': '#9fdcff', '실수로 찍은 바닥 사진': '#b8c0c4', '운동회 단체 사진': '#ffe3a0' };
-  const tabletLook = {};
-  MISSIONS.find(m => m.id === 'digital').rounds[0].items.concat(MISSIONS.find(m => m.id === 'digital').rounds[0].extra).forEach(o => { tabletLook[o.n] = { make: () => tile(o.e, APP[o.n] || PHOTO[o.n], !!PHOTO[o.n]), grow: 0.85 }; });
-  SC.digital = [{
-    view: { clear: '#141b33', ground: '#3d4f8a' }, bunnies: false, cheer: '태블릿이 가벼워졌어!',
-    tip: '여기는 태블릿 속! 저장 공간이 꽉 찼어요. 지울 것은 휴지통에, 비슷한 앱은 같은 폴더에 모아요.',
-    room(scene, ctx) {
-      box(scene, 12.4, 0.3, 10.4, '#243056', 0, -0.16, 0);
-      for (let i = -5; i <= 5; i += 1.25) { box(scene, 0.04, 0.004, 10.4, '#3d4f8a', i, 0, 0); if (Math.abs(i) < 4.9) box(scene, 12.4, 0.004, 0.04, '#3d4f8a', 0, 0, i); }
-      box(scene, 12.4, 3.4, 0.3, '#1b2444', 0, 1.7, -5.3); box(scene, 0.3, 3.4, 10.7, '#202a50', -6.3, 1.7, -0.15);
-      box(scene, 12.5, 0.16, 0.36, '#6cc5ff', 0, 3.42, -5.3); box(scene, 0.36, 0.16, 10.7, '#6cc5ff', -6.3, 3.42, -0.15);
-      box(scene, 5.2, 0.56, 0.1, '#0f1630', 3.2, 2.85, -5.1);
-      const fm = new T.MeshLambertMaterial({ color: '#e8635a' });
-      ctx.fill = box(scene, 5.0, 0.38, 0.12, fm, 3.2, 2.85, -5.08); ctx.del = 0;
-      const l = label('저장 공간', '#6cc5ff', null, 0.8); l.position.set(3.2, 3.2, -5.0); scene.add(l);
-    },
-    onPlace(ctx, it, zone) {
-      if (zone.id !== 'del') return;
-      ctx.del++; const s = Math.max(0.3, 1 - ctx.del * 0.17), f = ctx.fill;
-      f.scale.x = s; f.position.x = 3.2 - 5.0 * (1 - s) / 2; f.material.color.set(ctx.del >= 4 ? '#3bb8a5' : ctx.del >= 2 ? '#ffd24a' : '#e8974a');
-    },
-    places: {
-      del: { x: 4.9, z: 0.9, w: 1.3, d: 1.3, ly: 2.2, vanish: true, build: F.trashCan, slots: [[0, 0.8, 0]] },
-      study: { x: -4.4, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#6c8cf5', '#9db3ff'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
-      hobby: { x: -1.9, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#f27ba6', '#ffb1cc'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
-      life: { x: 0.6, z: -4.4, w: 2.2, d: 1.0, ly: 2.35, grow: 0.85, build: g => F.folder(g, '#3bb8a5', '#7fd9cb'), slots: [[-0.48, 0.42, 0], [0.48, 0.42, 0]] },
-      keep: { x: 4.2, z: -4.3, w: 1.8, d: 1.0, ly: 2.2, grow: 0.85, build: F.album, slots: [[0.4, 0.84, 0.05]] }
-    },
-    look: tabletLook
-  }];
-
   /* ----- 6. 분리배출 박사: 분리배출장 ----- */
   const yard = scene => {
     shell(scene, { floor: '#d3d7da', line: null, outdoor: true, rug: null });
@@ -821,7 +788,7 @@
       '남은 밥과 반찬': { make: () => riceBowl(true), after: () => riceBowl(false), gest: { t: 'tap', n: 6 }, verb: '톡톡 눌러 물기를 쏙 빼요!' },
       '다 쓴 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '다 쓴 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
       '리모컨 속 건전지': { make: battery, slot: [-0.5, 1.34, 0] }, '고장 난 형광등': { make: lamp, slot: [0.5, 1.34, 0], grow: 0.75 },
-      '깨진 거울': { make: () => mirror(false), after: () => mirror(true), gest: { t: 'drop', chips: [{ e: '📰', l: '신문지' }, { e: '📰', l: '신문지' }, { e: '📰', l: '신문지' }] }, verb: '신문지를 끌어다 거울 위에 덮어서 싸요!' }
+      '깨진 거울': { make: () => mirror(false), after: () => mirror(true), recipe: 'mirror' }
     }
   }, {
     view: yardView, room: yard, tip: '재활용품은 손질한 뒤 종류별로 나누어요. 주우면 손질부터 해요!', cheer: '분리배출 박사가 됐어!',
@@ -834,25 +801,25 @@
       gen: { x: BINS6[5], z: -4.3, w: 1.7, d: 1.2, ly: 2.3, grow: 0.75, build: g => bin(g, 1.7, 1.2, '#5b6068', '#3f444b', '🗑️'), slots: [[-0.35, 0.78, 0], [0.35, 0.8, 0.05]] }
     },
     look: {
-      '음료수 캔': { make: () => can(false), after: () => can(true), gest: { t: 'press', sec: 1.8 }, verb: '속을 비우고 꾹 눌러 찌그러뜨려요!' },
-      '참치 캔': { make: () => tuna(false), after: () => tuna(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
-      '부탄가스 캔': { make: () => gasCan(false), after: () => gasCan(true), gest: { t: 'hold', sec: 2.4 }, verb: '꼭지를 꾹 누르고 있어서 가스를 빼요! (어른과 함께)' },
-      '우유갑': { make: () => carton(false), after: () => carton(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
-      '스프링 공책': { make: () => notebook('#6c8cf5', { spring: 1 }), after: () => notebook('#6c8cf5'), gest: { t: 'pull', chips: [{ e: '🌀', l: '스프링' }] }, verb: '스프링을 끌어서 떼어 내요!' },
-      '테이프 붙은 택배 상자': { make: () => parcel(false), after: () => parcel(true), gest: { t: 'pull', chips: [{ e: '📼', l: '테이프' }, { e: '🏷️', l: '주소 딱지' }] }, verb: '테이프와 주소 딱지를 끌어서 떼어 내요!' },
-      '주스 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), gest: { t: 'pull', chips: [{ e: '🔩', l: '뚜껑' }, { e: '🏷️', l: '상표' }] }, verb: '뚜껑과 상표를 끌어서 떼어 내요!' },
-      '플라스틱 물병': { make: () => bottle('pet', false), after: () => bottle('pet', true), gest: { t: 'pull', chips: [{ e: '🏷️', l: '상표' }] }, verb: '상표를 끌어서 쭉 떼어 내요!' },
+      '음료수 캔': { make: () => can(false), after: () => can(true), recipe: 'can' },
+      '참치 캔': { make: () => tuna(false), after: () => tuna(true), recipe: 'tuna' },
+      '부탄가스 캔': { make: () => gasCan(false), after: () => gasCan(true), recipe: 'gas' },
+      '우유갑': { make: () => carton(false), after: () => carton(true), recipe: 'carton' },
+      '스프링 공책': { make: () => notebook('#6c8cf5', { spring: 1 }), after: () => notebook('#6c8cf5'), recipe: 'spring' },
+      '테이프 붙은 택배 상자': { make: () => parcel(false), after: () => parcel(true), recipe: 'parcel' },
+      '주스 유리병': { make: () => bottle('glass', false), after: () => bottle('glass', true), recipe: 'glass' },
+      '물이 든 페트병': { make: () => bottle('pet', false), after: () => bottle('pet', true), recipe: 'water' },
       '과자 봉지': { make: snackBag }, '비닐봉지': { make: plasticBag },
-      '콜라 캔': { make: () => can(false), after: () => can(true), gest: { t: 'press', sec: 1.8 }, verb: '속을 비우고 꾹 눌러 찌그러뜨려요!' },
-      '두유 팩': { make: () => carton(false), after: () => carton(true), gest: { t: 'wipe' }, verb: '쓱쓱 문질러 헹궈요!' },
-      '신발 택배 상자': { make: () => parcel(false), after: () => parcel(true), gest: { t: 'pull', chips: [{ e: '📼', l: '테이프' }, { e: '🏷️', l: '주소 딱지' }] }, verb: '테이프와 주소 딱지를 끌어서 떼어 내요!' },
-      '잼 유리병': { make: () => jar(false), after: () => jar(true), gest: { t: 'pull', chips: [{ e: '🔩', l: '뚜껑' }, { e: '🏷️', l: '상표' }] }, verb: '뚜껑과 상표를 끌어서 떼어 내요!' },
-      '탄산 페트병': { make: () => bottle('pet', false), after: () => bottle('pet', true), gest: { t: 'pull', chips: [{ e: '🏷️', l: '상표' }] }, verb: '상표를 끌어서 쭉 떼어 내요!' },
+      '콜라 캔': { make: () => can(false), after: () => can(true), recipe: 'cola' },
+      '두유 팩': { make: () => carton(false), after: () => carton(true), recipe: 'carton' },
+      '신발 택배 상자': { make: () => parcel(false), after: () => parcel(true), recipe: 'parcel' },
+      '잼 유리병': { make: () => jar(false), after: () => jar(true), recipe: 'jam' },
+      '탄산 페트병': { make: () => bottle('pet', false), after: () => bottle('pet', true), recipe: 'soda' },
       '기름 묻은 피자 상자': { make: pizzaBox }, '양념 묻은 비닐': { make: sauceBag },
       '라면 봉지': { make: () => snackBag('#e8574a', '#ffd24a') }, '빵 봉지': { make: breadBag }
     }
   }];
 
   // 다른 화면(청소·방·결전)에서도 쓰는 모형
-  R3.models = { umbrella, foldedUmbrella, soccer, bear, puzzle, blanket, socks, emptyBox, lay, book, sheet, can, banana, tile, F, openBox, table, folded, hung, bookUp };
+  R3.models = { umbrella, foldedUmbrella, stoodUmbrella, soccer, bear, puzzle, blanket, socks, emptyBox, lay, book, sheet, can, banana, tile, F, openBox, table, folded, hung, bookUp, mirror };
 })();

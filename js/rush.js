@@ -41,11 +41,11 @@
   /* ---------- 과제들 ---------- */
   function taskSort(R) {
     const rounds = [];
-    MISSIONS.filter(m => m.type === 'sort').forEach(m => m.rounds.forEach((r, ri) => { if (r.type !== 'fold') rounds.push({ m, r, ri }); }));
+    MISSIONS.filter(m => m.type === 'sort' && m.id !== 'digital').forEach(m => m.rounds.forEach((r, ri) => { if (r.type !== 'fold') rounds.push({ m, r, ri }); }));
     let m, r, ri, it, rare = false, i = 0;
     do {
       if (Math.random() < 0.1) {
-        const x = pick(DEX.RARE); m = MISSIONS.find(v => v.id === x.m); ri = x.ri; r = resolveRound(m.rounds[x.ri]); it = x; rare = true;
+        const x = pick(DEX.RARE.filter(o => o.m !== 'digital')); m = MISSIONS.find(v => v.id === x.m); ri = x.ri; r = resolveRound(m.rounds[x.ri]); it = x; rare = true;
       } else {
         const c = pick(rounds); m = c.m; ri = c.ri; r = resolveRound(c.r); it = pick(drawItems(r)); rare = false;
       }
@@ -58,17 +58,17 @@
     const question = `<p class="rush-q">${rare ? '⭐ 드문 물건! ' : ''}${m.icon} 어디에 둘까요?${ctx ? ` <em>${esc(ctx)}</em>` : ''}</p>`;
     if (three()) {
       frame(R, '');
-      const ask = `${rare ? '⭐ 드문 물건! ' : ''}${ctx ? ctx + ' · ' : ''}${ready ? '어디에 둘까요? 알맞은 가구를 눌러요!' : '먼저 물건을 눌러 손질해요!'}`;
+      const ask = `${rare ? '⭐ 드문 물건! ' : ''}${ctx ? ctx + ' · ' : ''}물건을 들고 알맞은 곳으로 옮겨요!${ready ? '' : ' (든 다음 한 번 더 눌러 손질)'}`;
       let view = null;
       const prep3 = () => { if (ready || R.lock) return; ready = true; SFX.prep(); view.prepped(); setTip('ok', '👍 ' + it.prep.done); };
       const choose3 = id => {
         if (R.lock) return;
-        if (!ready) return wrong(R, `먼저 물건을 눌러 「${it.prep.label}」를 해요.`);
+        if (!ready) return wrong(R, `들고 있는 물건을 눌러 「${it.prep.label}」 먼저!`);
         if (id !== it.to) { view.nope(id); return wrong(R, it.hint || good.desc); }
-        view.fly(id); DEX.add(m.id, it.n); right(R, it.tip, 3);
+        view.fly(id); DEX.add(m.id, it.n); right(R, it.tip, 6); // 걸어서 옮기는 시간만큼 더 줘요
       };
       view = Rush3D.sort({ mid: m.id, ri, it, zones, onPrep: prep3, onChoose: choose3 });
-      setTip('', ask);
+      setTip('', ask); R.at = id => view.screen(id); R.goal = it;
       R.solve = () => { prep3(); choose3(it.to); };
       return;
     }

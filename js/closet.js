@@ -2,12 +2,12 @@
    정리 기준과 옷은 「옷장 정리의 달인」 미션의 것을 그대로 씁니다. 입체 방에서는 캐릭터가 직접 옷을 넣고 찾아요. 입체가 안 되는 기기는 평면 화면으로 해요. */
 (function () {
   const CM = { id: 'closetplay', title: '나만의 옷장', type: 'closetplay' };
-  const AREAS = ['top', 'hang', 'fold', 'box', 'guard'];
+  const AREAS = ['top', 'hang', 'fold', 'box'];
   const WHO = ['엄마', '아빠', '동생', '할머니'];
   // 잘못 두었을 때 생기는 일
+  // 방충제·제습제(guard)는 옷을 보관하는 곳이면 어디든 알맞아요
+  const isRight = it => it.at === it.to || (it.to === 'guard' && AREAS.includes(it.at));
   const oops = (it, at) => {
-    if (it.to === 'guard') return '방충제·제습제는 전용 자리에 두어야 옷장 전체를 지켜요.';
-    if (at === 'guard') return '방충제·제습제 자리에는 옷을 두지 않아요.';
     if (it.to === 'top') return '계절이 지난 옷이 좋은 자리를 차지해서 지금 입는 옷을 꺼내기 불편해요.';
     if (at === 'top') return '지금 입는 옷이 높은 곳에 있어서 꺼낼 때마다 의자가 필요해요.';
     if (it.to === 'hang') return at === 'fold' ? '접힌 자국과 구김이 생겼어요.' : '좁은 칸에 눌려서 모양이 망가졌어요.';
@@ -38,7 +38,7 @@
 
   function newRun() {
     const r = resolveRound(mission().rounds[0]);
-    const zones = r.zones.map(z => Object.assign({}, z)).concat([{ id: 'guard', e: '🛡️', name: '방충·제습 자리', desc: '벌레와 곰팡이를 막는 것', c: '#8f6be8' }]);
+    const zones = r.zones.map(z => Object.assign({}, z));
     const guard = mission().rounds[1].items.filter(o => o.to === 'in').map(o => Object.assign({}, o, { to: 'guard', hint: '' }));
     const items = shuffle(drawItems(r).concat(guard)).map((o, i) => Object.assign({}, o, { i, at: null }));
     return { season: r.season, zones, items, score: 0, combo: 0, maxCombo: 0, mistakes: 0, checks: 0, firstOk: 0, reqs: null, qi: 0, over: false };
@@ -68,19 +68,19 @@
   const walkUi = on => ['#stick', '#act'].forEach(q => { const el = $(q); if (el) el.classList.toggle('hide', !on); });
   function place3(R) {
     const round = { name: `${seasonText(R)} · ① 내 옷장 정리하기`, season: R.season, zones: R.zones };
-    room(R, 0, { kind: 'place', round, items: R.items, tip: '내 옷장이에요! 옷을 주워서 지금 어디에 두면 편할지 골라 넣어요.', done: () => check3(R) });
+    room(R, 0, { kind: 'place', round, items: R.items, tip: '내 옷장이에요! 옷은 편한 곳에, 방충제와 제습제는 옷을 보관하는 곳에 함께 넣어요.', done: () => check3(R) });
     R.solve = solve3(R);
   }
   function solve3(R) {
     return wrongFirst => {
       R.items.filter(it => !it.at).forEach((it, k) => {
-        const to = wrongFirst && k === 0 ? (it.to === 'hang' ? 'fold' : 'hang') : it.to, d = R3.debug;
+        const to = it.to === 'guard' ? 'top' : wrongFirst && k === 0 ? (it.to === 'hang' ? 'fold' : 'hang') : it.to, d = R3.debug;
         d.take(d.items.findIndex(x => x.o === it)); d.scrub(); d.put(to);
       });
     };
   }
   function check3(R) {
-    const bad = R.items.filter(it => it.at !== it.to);
+    const bad = R.items.filter(it => !isRight(it));
     score(R, bad);
     walkUi(false);
     panel(report(R, bad), 'report');
@@ -163,14 +163,14 @@
     });
     $('#chk').onclick = () => { SFX.tap(); check(R); };
     R.solve = wrongFirst => {
-      R.items.filter(it => !it.at).forEach((it, k) => { it.at = wrongFirst && k === 0 ? (it.to === 'hang' ? 'fold' : 'hang') : it.to; });
+      R.items.filter(it => !it.at).forEach((it, k) => { it.at = it.to === 'guard' ? 'top' : wrongFirst && k === 0 ? (it.to === 'hang' ? 'fold' : 'hang') : it.to; });
       place(R); $('#chk').click();
     };
   }
 
   /* ② 점검받기 */
   function check(R) {
-    const bad = R.items.filter(it => it.at !== it.to);
+    const bad = R.items.filter(it => !isRight(it));
     score(R, bad);
     screen('closetplay', hud(R, '② 점검받기') + report(R, bad));
     bindPause(R);
