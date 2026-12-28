@@ -32,7 +32,7 @@
     return list;
   }
   let fresh = [];
-  const RENAMED = { 'trash:플라스틱 물병': 'trash:물이 든 페트병' }; // 이름이 바뀐 물건은 모은 기록을 이어 줘요
+  const RENAMED = { 'trash:플라스틱 물병': 'trash:물이 든 페트병', 'digital:다 본 긴 동영상': 'digital:학예회 영상' }; // 이름이 바뀐 물건은 모은 기록을 이어 줘요
   const got = () => { const d = save.dex || (save.dex = {}); Object.keys(RENAMED).forEach(k => { if (d[k]) { d[RENAMED[k]] = 1; delete d[k]; } }); return d; };
   window.DEX = {
     RARE, catalog,

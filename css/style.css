@@ -54,7 +54,7 @@ h1,h2,h3,p,ul{margin:0}
 .rules li{background:#f3fbf9;border-left:.4rem solid #3bb8a5;border-radius:.8rem;padding:.6rem 1rem;font-size:1.3rem}
 .rules.small li{font-size:1.050rem;padding:.35rem .8rem}
 .res{text-align:center;gap:.6rem}
-.card-big.res{overflow:auto;touch-action:pan-y}
+.card-big.res{overflow:auto;touch-action:pan-y}.card-big.res>*{flex:none}
 .res h2{font-size:2.4rem;color:#6a48c4}.res h3{font-size:1.2rem;color:#8a7458}
 .res .rules{text-align:left}
 .bigstars{font-size:5rem;line-height:1;display:flex;gap:.6rem;justify-content:center}
@@ -437,7 +437,7 @@ h1,h2,h3,p,ul{margin:0}
 .tb-gbar span button{padding:0 1.1rem;border-radius:1.4rem;background:#eef1f5;font-weight:700}.tb-gbar span .on{background:#4a90d9;color:#fff}
 .tb-shots{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;padding:.4rem 1rem;grid-auto-rows:minmax(8rem,1fr)}
 .tb-shot{position:relative;border-radius:.9rem;overflow:hidden;display:flex;flex-direction:column;background:#eef1f5;touch-action:none}
-.tb-shot small{flex:none;padding:.15rem .4rem;font-size:.95rem;font-weight:700;text-align:center;line-height:1.2}
+.tb-shot small{flex:none;padding:.2rem .4rem .55rem;font-size:.95rem;font-weight:700;text-align:center;line-height:1.2}
 .tb-ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;font-size:3.6rem;overflow:hidden}.tb-ph.blur{filter:blur(4px)}
 .tb-shot.sel{outline:.35rem solid #4a90d9;outline-offset:-.35rem}
 .tb-shot .ck{position:absolute;left:.4rem;top:.4rem;width:2rem;height:2rem;border-radius:50%;background:#ffffffd9;border:.18rem solid #4a90d9;color:#4a90d9;display:flex;align-items:center;justify-content:center;font-size:1.2rem}.tb-shot .ck.al{border:0}

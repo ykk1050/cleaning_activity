@@ -7,7 +7,7 @@ window.tidyBot = async function () {
   const q = s => document.querySelector(s);
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(150); } return false; };
   const over = () => [...document.querySelectorAll('#app *')].filter(e => {
-    if (e.closest('.confetti,.deco,svg,.r3d-view,.hide,.tb-drop,.tb-shots')) return false;
+    if (e.closest('.confetti,.deco,svg,.r3d-view,.hide,.tb-drop,.tb-shots,.card-big.res')) return false;
     const r = e.getBoundingClientRect();
     return r.width > 0 && (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1);
   }).slice(0, 3).map(e => e.className || e.tagName).join('|');
