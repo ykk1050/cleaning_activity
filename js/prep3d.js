@@ -146,12 +146,13 @@
 
   // 기울여서 속에 든 것을 따르기: 많이 기울일수록 콸콸 나와요
   function pour(B, g, o) {
-    let x0 = 0, base = 0, tilt = 0, on = false; const buck = G(), drops = [];
+    let x0 = 0, base = 0, tilt = 0, on = false, buck = G(); const drops = []; // o.tub: 앞에서 헹군 세면대에 그대로 따라요
     const mouth = () => { g.updateMatrixWorld(true); return B.root.worldToLocal(g.localToWorld(V3(0, o.top, 0))); };
     const S = {
       text: o.text, hint: '물건을 잡고 오른쪽으로 끌어 기울여요. 다 나올 때까지 잡고 있어요!', mode: 'hold', v: 0,
       start() {
-        B.root.add(buck); buck.position.set(2.1, 0, 0); tube(buck, 1.0, 0.8, 1.0, '#6c8cf5', 0, 0.5, 0); cyl(buck, 0.8, 0.8, 0.05, '#4f6fd6', 0, 0.03, 0); S.pool = cyl(buck, 0.86, 0.86, 0.04, o.c, 0, 0.08, 0); S.pool.visible = false;
+        if (o.tub) { buck = o.tub.sink; S.pool = cyl(buck, 0.7, 0.7, 0.03, o.c, -0.9, 0.18, 0.2); S.pool.visible = false; }
+        else { B.root.add(buck); buck.position.set(2.1, 0, 0); tube(buck, 1.0, 0.8, 1.0, '#6c8cf5', 0, 0.5, 0); cyl(buck, 0.8, 0.8, 0.05, '#4f6fd6', 0, 0.03, 0); S.pool = cyl(buck, 0.86, 0.86, 0.04, o.c, 0, 0.08, 0); S.pool.visible = false; }
         const a = g.position.clone(); B.tween(0.3, t => g.position.lerpVectors(a, V3(-0.5, 1.7, 0), t));
       },
       guide: () => [g.position.clone().add(V3(-0.2, o.top * 0.55, 0.6)), g.position.clone().add(V3(2.5, o.top * 0.55, 0.6))],
@@ -163,13 +164,13 @@
         g.rotation.z = -tilt;
         if (tilt > 1.25 && S.v < 1) {
           S.v = clamp(S.v + dt * (tilt - 0.9) / 1.6); if (o.level) o.level(1 - S.v);
-          S.pool.visible = true; S.pool.position.y = 0.08 + S.v * 0.5;
+          S.pool.visible = true; if (o.tub) { const w = 0.25 + Math.sin(S.v * PI) * 0.75; S.pool.scale.set(w, 1, w); } else S.pool.position.y = 0.08 + S.v * 0.5;
           const p = mouth(), d = ball(B.root, 0.07 + Math.random() * 0.06, o.c, p.x + 0.03, p.y, p.z); drops.push({ d, v: 0 });
           if (Math.random() < dt * 9) SFX.tone(500 + Math.random() * 300, 0.05, 'sine', 0.06);
         }
         for (let i = drops.length - 1; i >= 0; i--) { const q = drops[i]; q.v += dt * 12; q.d.position.y -= q.v * dt; q.d.position.x += dt * 0.5; if (q.d.position.y < 0.4) { B.root.remove(q.d); q.d.geometry.dispose(); drops.splice(i, 1); } }
       },
-      end(go) { drops.forEach(q => B.root.remove(q.d)); const a = g.position.clone(), r = g.rotation.z; B.tween(0.45, t => { g.rotation.z = r * (1 - t); g.position.lerpVectors(a, V3(0, 0, 0), t); buck.position.x = 2.1 + t * 6; }, () => { B.root.remove(buck); go(); }); }
+      end(go) { drops.forEach(q => B.root.remove(q.d)); const a = g.position.clone(), r = g.rotation.z, bx = buck.position.x; B.tween(0.45, t => { g.rotation.z = r * (1 - t); g.position.lerpVectors(a, V3(0, 0, 0), t); buck.position.x = bx + t * 7; }, () => { B.root.remove(buck); go(); }); }
     };
     return S;
   }
@@ -195,17 +196,21 @@
       },
       move(e) {
         if (!off) return; const p = B.at(e, mid()).sub(off); p.x = clamp(p.x, -3, 3); p.y = clamp(p.y, 0.25, 2.9 - half); p.z = 0.2 + 0.7 * clamp((Math.abs(p.x) - 1) / 1.6);
-        g.position.copy(p); if (Math.abs(p.x) < 0.75) { S.v = clamp(S.v + Math.min(0.4, last.distanceTo(p)) * 0.13); if (o.dirt) o.dirt(1 - S.v); } last = p.clone();
+        g.position.copy(p); if (Math.abs(p.x) < 0.75) { S.v = clamp(S.v + Math.min(0.4, last.distanceTo(p)) * 0.13); if (o.dirt) o.dirt(1 - S.v); } if (o.fill) o.fill(S.v); last = p.clone();
       },
       up() { off = null; },
       tick(dt) {
         if (!water) return; S.h.rotation.x += dt * (S.h.rotation.x < 1.2 ? 4 : 0);
         const under = Math.abs(g.position.x) < 0.75, low = under ? g.position.y + o.h * 0.9 : 0.15, len = Math.max(0.1, 3.05 - low);
         stream.scale.set(1 + Math.sin(B.V.time * 30) * 0.06, len, 1); stream.position.y = low + len / 2;
-        if (!under) return; if (off) { S.v = clamp(S.v + dt * 0.22); if (o.dirt) o.dirt(1 - S.v); }
+        if (!under) return; if (off) { S.v = clamp(S.v + dt * 0.22); if (o.dirt) o.dirt(1 - S.v); if (o.fill) o.fill(S.v); }
         wet += dt; if (wet > 0.09) { wet = 0; B.burst(V3(g.position.x, low, 0.3), '#9fe0ff', 2, 0.35); if (Math.random() < 0.3) SFX.tone(700 + Math.random() * 500, 0.04, 'sine', 0.03); }
       },
-      end(go) { stream.visible = false; const a = g.position.clone(); B.tween(0.5, t => { g.position.lerpVectors(a, V3(0, 0, 0), t); g.position.y += Math.sin(t * PI) * 1.2; g.rotation.z = Math.sin(t * 26) * 0.15 * (1 - t); sink.position.x = -t * 9; }, () => { B.root.remove(sink); g.rotation.z = 0; go(); }); }
+      end(go) {
+        stream.visible = false; const a = g.position.clone();
+        // 헹군 물이 병에 남아 있으면 세면대를 옆으로 옮겨 두고, 다음 단계에서 따라 버려요
+        if (o.tub) { o.tub.sink = sink; const cp = o.tub.cap.position, c0 = cp.clone(); return B.tween(0.5, t => { cp.lerpVectors(c0, V3(-2.6, 0.15, 0.9), t); cp.y += Math.sin(t * PI) * 1.4; g.position.lerpVectors(a, V3(0, 0, 0), t); g.position.y += Math.sin(t * PI) * 1.2; sink.position.x = t * 2.9; }, go); }
+        B.tween(0.5, t => { g.position.lerpVectors(a, V3(0, 0, 0), t); g.position.y += Math.sin(t * PI) * 1.2; g.rotation.z = Math.sin(t * 26) * 0.15 * (1 - t); sink.position.x = -t * 9; }, () => { B.root.remove(sink); g.rotation.z = 0; go(); }); }
     };
     return S;
   }
@@ -301,8 +306,13 @@
     const cap = G(); cap.position.y = top + 0.02; g.add(cap); const cr = (o.neck ? o.neckR : R) + 0.06; cyl(cap, cr, cr, 0.3, o.cap, 0, 0, 0, 20); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; box(cap, 0.05, 0.26, 0.05, o.cap2, Math.sin(a) * cr, 0, Math.cos(a) * cr); }
     const liq = o.liq ? cyl(g, R * 0.9, R * 0.88, o.body * 0.86, o.liq, 0, o.body * 0.45, 0, 22) : null, H = o.body * 0.86;
     const level = k => { if (!liq) return; liq.visible = k > 0.02; liq.scale.y = Math.max(0.01, k); liq.position.y = 0.05 + H * k / 2; };
-    return { g, cap, top, level, label: wrapSegs(g, R + 0.03, o.body * 0.5, o.body * 0.42, o.label) };
+    // 헹구는 동안 병에 차는 물
+    const rw = cyl(g, R * 0.88, R * 0.86, H, mat('#9fe0ff', false, 0.55), 0, 0, 0, 22); rw.visible = false;
+    const fill = k => { rw.visible = k > 0.02; rw.scale.y = Math.max(0.01, k * 0.75); rw.position.y = 0.05 + H * k * 0.75 / 2; };
+    return { g, cap, top, level, fill, label: wrapSegs(g, R + 0.03, o.body * 0.5, o.body * 0.42, o.label) };
   }
+  // 유리병은 헹군 물까지 세면대에 따라 버려야 끝나요
+  const rinseOut = (B, b, h, text, dirt) => { const tub = { cap: b.cap }; return [rinse(B, b.g, { h, text, dirt, fill: b.fill, tub }), pour(B, b.g, { top: b.top || h, c: '#9fe0ff', level: b.fill, tub, text: '헹군 물을 세면대에 따라 버려요' })]; };
   const pet = (liq, c, label) => () => ({ build(B) {
     const b = bottleRig(B, { r: 0.72, body: 2.1, neck: 0.55, neckR: 0.28, glass: '#cdeeff', op: 0.45, cap: '#3b7dd8', cap2: '#2e69a8', liq, label });
     return [unscrew(B, b.cap), pour(B, b.g, { top: b.top, c, level: b.level, text: '병을 기울여 속을 비워요' }), wrapPeel(B, b.g, b.label, '병에 붙은 상표를 쭉 떼어요', 1.05)];
@@ -311,14 +321,14 @@
   RC.soda = pet(mat('#7a4320', false, 0.85), '#7a4320', ['#e8533f', '#e8533f', '#ffffff']);
   RC.glass = () => ({ build(B) {
     const b = bottleRig(B, { r: 0.72, body: 2.1, neck: 0.6, neckR: 0.3, glass: '#5fbf8a', op: 0.6, cap: '#e8635a', cap2: '#c14f47', liq: '#ff9f43', label: ['#fff3b0', '#fff3b0', '#ffd24a'] }); b.level(0.14);
-    return [unscrew(B, b.cap), wrapPeel(B, b.g, b.label, '병에 붙은 상표를 쭉 떼어요', 1.05), rinse(B, b.g, { h: b.top, text: '남은 주스를 물로 헹궈요', dirt: k => b.level(0.14 * k) })];
+    return [unscrew(B, b.cap), wrapPeel(B, b.g, b.label, '병에 붙은 상표를 쭉 떼어요', 1.05), ...rinseOut(B, b, b.top, '남은 주스를 물로 헹궈요', k => b.level(0.14 * k))];
   } });
   RC.jam = () => ({ build(B) {
     const b = bottleRig(B, { r: 1.0, body: 2.0, glass: '#e2f4ff', op: 0.4, cap: '#e8b83a', cap2: '#c8962a', label: ['#fff3b0', '#fff3b0', '#f7b7c0'] });
     const jam = [[0, 0.16, 0, 0.8, 0.2], [-0.62, 0.8, 0.4, 0.28, 1], [0.55, 1.1, 0.5, 0.24, 1], [0.1, 1.5, 0.75, 0.2, 1], [0.6, 0.5, 0.4, 0.26, 1]].map(p => { const q = ball(b.g, p[3], '#c2273d', p[0], p[1], p[2]); q.userData.y = p[4]; q.scale.y = p[4]; return q; });
     const dirt = k => jam.forEach(q => { const s = Math.max(0.01, k); q.scale.set(s, s * q.userData.y, s); });
     return [unscrew(B, b.cap), wrapPeel(B, b.g, b.label, '병에 붙은 상표를 쭉 떼어요', 1.0),
-      brushIn(B, b.g, { h: 2.0, text: '솔로 병 속의 잼을 닦아요', dirt: k => dirt(0.25 + 0.75 * k) }), rinse(B, b.g, { h: 2.0, text: '물로 병 속까지 헹궈요', dirt: k => dirt(0.25 * k) })];
+      brushIn(B, b.g, { h: 2.0, text: '솔로 병 속의 잼을 닦아요', dirt: k => dirt(0.25 + 0.75 * k) }), ...rinseOut(B, b, 2.0, '물로 병 속까지 헹궈요', k => dirt(0.25 * k))];
   } });
   const canRig = (B, c) => { const g = G(); B.root.add(g); cyl(g, 0.8, 0.8, 2.2, c, 0, 1.15, 0, 26); cyl(g, 0.7, 0.8, 0.14, '#cfd6dc', 0, 2.3, 0, 26); cyl(g, 0.8, 0.7, 0.1, '#cfd6dc', 0, 0.05, 0, 26); disc(g, 0.22, '#3b2f2f', 0.36, 2.375, 0); box(g, 0.34, 0.03, 0.2, '#9aa3ad', -0.1, 2.39, 0); const s = ball(g, 0.4, '#ffffff', 0, 1.2, 0.7); s.scale.z = 0.35; return g; };
   const canRecipe = (c, liq) => () => ({ build(B) { const g = canRig(B, c); return [pour(B, g, { top: 2.35, c: liq, text: '캔을 기울여 속을 비워요' }), crush(B, g, { h: 2.3, text: '꾹 눌러 납작하게 만들어요' })]; } });
