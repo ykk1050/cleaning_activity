@@ -272,7 +272,7 @@ const MISSIONS = [
   }
 ];
 
-// 먼지 대왕 결전: ○× 문제
+// 정리 상식 퀴즈(연습)·타임어택·도서관 의뢰에 쓰는 ○× 문제
 const BOSS_Q = [
   { q: '젖은 우산은 접어서 바로 우산꽂이에 넣는다.', a: false, tip: '젖은 채 두면 곰팡이가 생겨요. 말려서 보관해요.' },
   { q: '계절이 지난 옷은 옷장 위쪽이나 보관함에 둔다.', a: true, tip: '자주 입는 옷이 손 닿는 곳에 오도록 해요.' },
@@ -326,7 +326,7 @@ const BOSS_Q = [
   { q: '물감처럼 가끔 쓰는 물건은 손이 가장 쉽게 닿는 곳에 둔다.', a: false, tip: '가끔 쓰는 물건은 아래쪽에 보관해요.' }
 ];
 
-/* 결전 문제 순서: 섞은 뒤, 이미 맞힌 문제는 뒤로 보내요 (다 맞히면 처음부터 다시) */
+/* 퀴즈 문제 순서: 섞은 뒤, 이미 맞힌 문제는 뒤로 보내요 (다 맞히면 처음부터 다시) */
 function bossQuestions() {
   const ok = save.bossOk || {}, all = shuffle(BOSS_Q.slice()).map((q, i) => ({ q, i, d: ok[q.q] ? 1 : 0 }));
   return all.sort((a, b) => a.d - b.d || a.i - b.i).map(x => x.q);
@@ -346,7 +346,7 @@ const REWARDS = [
   { n: 15, e: '🎊', name: '반짝 가랜드' },
   { n: 18, e: '🏆', name: '정리왕 트로피' }
 ];
-// 방 꾸미기: 벽지와 깔개는 별(n)을 모으거나 먼지 대왕(boss: 남은 하트 수)을 물리치면 열려요
+// 방 꾸미기: 벽지와 깔개는 별(n)을 모으거나, 상식 퀴즈(boss: 남은 하트 수) 또는 도서관 의뢰를 해내면 열려요
 const WALLS = [
   { id: 'cream', name: '크림', e: '🟨', n: 0, wall: '#ffe0ae', wall2: '#ffebc9', base: '#d89a58' },
   { id: 'sky', name: '하늘', e: '🟦', n: 4, wall: '#cfe9ff', wall2: '#e2f2ff', base: '#7fb3e0' },
@@ -363,8 +363,8 @@ const RUGS = [
   { id: 'purple', name: '보라', e: '🔮', n: 14, rg: ['#c6aef5', '#e6dcff'] },
   { id: 'gold', name: '왕관', e: '👑', boss: 3, rg: ['#ffcf4a', '#ffe99a'] }
 ];
-const deLock = o => (o.boss ? (o.boss >= 3 ? '👑 하트 3개로 결전 승리' : '👑 결전 승리') : '★' + o.n);
-const deOpen = o => (o.boss ? save.boss >= o.boss : totalStars() >= (o.n || 0));
+const deLock = o => (o.boss ? (o.boss >= 3 ? '도서관 의뢰 ★3' : '도서관 의뢰') : '★' + o.n);
+const deOpen = o => (o.boss ? save.boss >= o.boss || ((save.jobs && save.jobs.library) ? save.jobs.library.stars : 0) >= o.boss : totalStars() >= (o.n || 0));
 // 지금 방에 적용된 꾸미기 (잠긴 것을 골라 두었거나 저장이 이상하면 기본으로)
 function decoNow() {
   const dc = save.deco && typeof save.deco === 'object' ? save.deco : (save.deco = {});

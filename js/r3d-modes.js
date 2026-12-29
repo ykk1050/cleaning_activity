@@ -1,5 +1,5 @@
 'use strict';
-/* 입체 화면 나머지: 청소 미션, 나의 방(허브), 먼지 대왕 결전 */
+/* 입체 화면 나머지: 청소 미션, 나의 방(허브) */
 (() => {
   if (!window.THREE) return;
   const { T, mat, mesh, box, cyl, ball, cone, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML } = R3.kit;
@@ -320,17 +320,6 @@
     return g;
   }
   function trophy() { const g = G(); box(g, 0.34, 0.1, 0.34, '#8a5a22', 0, 0.05, 0); cyl(g, 0.05, 0.08, 0.2, '#ffc93c', 0, 0.2, 0, 10); cyl(g, 0.22, 0.1, 0.3, '#ffc93c', 0, 0.45, 0, 14); [-1, 1].forEach(s => { arc(g, 0.1, 0.025, '#ffc93c', s * 0.22, 0.47, 0).rotation.z = s * -PI / 2; }); return g; }
-  function kingModel() {
-    const g = G(), b = G(); g.add(b); blob(g, 1.2);
-    ball(b, 1.1, '#8d857c', 0, 1.15, 0);
-    for (let i = 0; i < 9; i++) { const a = PI * (0.82 + i / 8 * 1.36); ball(b, 0.42, i % 2 ? '#9c958c' : '#7d756c', Math.cos(a) * 0.95, 1.1 + Math.sin(i * 2.3) * 0.5, Math.sin(a) * 0.95); }
-    [-1, 1].forEach(s => { ball(b, 0.22, '#ffffff', s * 0.4, 1.45, 0.95); ball(b, 0.1, '#222', s * 0.38, 1.43, 1.14); box(b, 0.5, 0.09, 0.06, '#222', s * 0.4, 1.74, 1.02).rotation.z = s * -0.4; });
-    const mouth = arc(b, 0.3, 0.05, '#222', 0, 0.85, 1.02);
-    cyl(b, 0.5, 0.42, 0.3, '#ffd24a', 0, 2.3, 0, 16); for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; cone(b, 0.12, 0.3, '#ffd24a', Math.cos(a) * 0.42, 2.58, Math.sin(a) * 0.42, 6); }
-    ball(b, 0.09, '#e8635a', 0, 2.3, 0.5);
-    return { g, b, mouth };
-  }
-
   function hub(open) {
     const done = id => starsOf(id) > 0, total = totalStars(), prog = clearedCount() / MISSIONS.length;
     const dim = c => '#' + new T.Color(c).lerp(new T.Color('#b5a58c'), (1 - prog) * 0.6).getHexString();
@@ -383,13 +372,6 @@
       if (d.s) { const h2 = mesh(new T.BoxGeometry(d.s.w, 2.2, d.s.d), hitMat, d.s.x, 1.1, d.s.z, scene); h2.userData = t; hits.push(h2); }
       return t;
     });
-    let king = null;
-    if (allCleared() && !save.boss) {
-      king = kingModel(); king.g.position.set(2.6, 0, -1.6); king.g.scale.setScalar(0.75); scene.add(king.g);
-      const l = label('👑 먼지 대왕', '#e8635a', '결전에 나서요!'); l.position.set(2.6, 2.3, -1.6); scene.add(l);
-      const t = { id: 'boss', l, y: 2.3, bob: true, i: 7, x: 2.6, z: -1.6, near: () => Math.hypot(p.x - 2.6, p.z + 1.6) < 2.0 };
-      const h = mesh(new T.SphereGeometry(1.3, 8, 6), hitMat, 2.6, 1.2, -1.6, scene); h.userData = t; hits.push(h); marks.push(t);
-    }
     V.holder.addEventListener('pointerdown', e => {
       const t = V.pick(e, hits)[0];
       if (t) { SFX.tap(); if (t.near()) return open(t.id); W.goTo(t.x, t.z, t.near, () => open(t.id)); return; }
@@ -400,7 +382,6 @@
       const time = V.time;
       W.update(dt);
       marks.forEach(t => { if (t.bob) t.l.position.y = t.y + Math.sin(time * 3 + t.i) * 0.1; });
-      if (king) { king.b.position.y = Math.sin(time * 2.4) * 0.12; king.g.rotation.y = Math.atan2(p.x - 2.6, p.z + 1.6); }
       if (pet) pet.rotation.y = Math.atan2(p.x - 1.3, p.z + 1.4);
       bunnies.forEach(b => {
         b.wait -= dt;
@@ -413,83 +394,6 @@
     R3.debug = { kind: 'hub', marks, go: id => open(id) };
   }
 
-  /* ================= 먼지 대왕 결전 ================= */
-  function boss() {
-    const st = { hp: 8, max: 8, hearts: 3, qs: bossQuestions(), qi: 0, score: 0 };
-    cur = { m: BOSS, st };
-    const hearts = () => '❤️'.repeat(st.hearts) + '🤍'.repeat(3 - st.hearts);
-    screen('duel', `<div class="duel-view">${VIEW_HTML}<div class="r3d-bubble hide" id="bubble"></div></div>
-      <div class="duel-side">
-        <header class="hud"><button class="ibtn" id="pause" aria-label="일시정지">⏸</button>
-          <div class="hud-t"><b>먼지 대왕과 결전</b><span>맞으면 ○, 틀리면 ×</span></div>
-          <div class="hud-s"><span class="pill hearts">${hearts()}</span></div></header>
-        <div class="hpbar" aria-label="먼지 대왕의 힘"><i style="width:100%"></i><span></span></div>
-        <div class="qcard"><h3 id="qq"></h3><p id="ex" class="ex"></p></div>
-        <div class="ox"><button class="oxb o" data-a="1" aria-label="맞아요">○</button><button class="oxb x" data-a="0" aria-label="틀려요">×</button></div>
-        <button class="btn big hide" id="nx">다음 ▶</button>
-      </div>`);
-    const V = makeView($('#view'), { fitL: [0.94, -0.94], fitP: [0.94, -0.94], topPad: 10, light: 1.7, clear: '#d9cdb8', home: [0, 1.3, 0],
-      corners: [[-4.2, 0, -2.6], [4.2, 0, -2.6], [-4.2, 0, 2.6], [4.2, 0, 2.6], [-4.2, 4.4, -2.6], [4.2, 4.4, -2.6]] }), scene = V.scene;
-    shell(scene, { win: -3.5 });
-    [[-4.5, 2.5], [4.6, -3.2], [0.5, 3.4], [-2.8, -3.6]].forEach(q => { const g = pile(); g.position.set(q[0], 0, q[1]); g.scale.setScalar(1.6); scene.add(g); });
-    const K = kingModel(), KP = new T.Vector3(2.0, 0, -0.9); K.g.position.copy(KP); K.g.rotation.y = -0.95; scene.add(K.g);
-    const me = hero(), HP = new T.Vector3(-2.4, 0, 1.0); me.g.scale.setScalar(1.25); me.g.position.copy(HP); me.g.rotation.y = 1.15; scene.add(me.g);
-    V.anchor = () => KP.clone().setY(3.4 * kScale + 0.6);
-    let kScale = 1, hurt = 0, laugh = 0, shake = 0, cheer = 0, answered = false, ending = false;
-    const sizeOf = () => 0.5 + 0.5 * st.hp / st.max;
-    const bar = () => { $('.hpbar i').style.width = (st.hp / st.max * 100) + '%'; $('.hpbar span').textContent = `먼지 대왕의 힘 ${st.hp}/${st.max}`; $('.hearts').textContent = hearts(); };
-    function ask() {
-      const q = st.qs[st.qi % st.qs.length]; answered = false;
-      $('#qq').textContent = q.q; const ex = $('#ex'); ex.className = 'ex'; ex.textContent = '';
-      $$('.oxb').forEach(o => { o.disabled = false; o.classList.remove('right', 'wrong'); });
-      $('#nx').classList.add('hide'); bar();
-    }
-    function shot(from, to, color, r, done) {
-      const b = ball(scene, r, color, from.x, from.y, from.z);
-      V.tween(0.45, t => { b.position.lerpVectors(from, to, t); b.position.y += Math.sin(t * PI) * 1.2; }, () => { scene.remove(b); b.geometry.dispose(); V.burst(to, color, 16); done(); });
-    }
-    $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
-    $('.ox').addEventListener('click', e => {
-      const b = e.target.closest('.oxb'); if (!b || answered) return;
-      answered = true;
-      const q = st.qs[st.qi % st.qs.length], right = (b.dataset.a === '1') === q.a, ex = $('#ex');
-      $$('.oxb').forEach(o => { o.disabled = true; }); b.classList.add(right ? 'right' : 'wrong');
-      if (right) {
-        bossRight(q); st.hp--; st.score += 100; SFX.pick(); cheer = 0.5;
-        ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip;
-        shot(HP.clone().setY(1.8), KP.clone().setY(1.3 * kScale), '#6cc5ff', 0.26, () => { SFX.hit(); hurt = 0.6; V.say(st.hp > 0 ? '으악! 깨끗해진다!' : '으아아악…!', 1.6); });
-      } else {
-        st.hearts--; SFX.bad(); laugh = 1.2; V.say('크하하! 틀렸다!', 1.6);
-        ex.className = 'ex bad'; ex.textContent = `❌ 아쉬워요! 답은 ${q.a ? '○' : '×'}. ${q.tip}`;
-        shot(KP.clone().setY(1.5 * kScale), HP.clone().setY(1.3), '#8d857c', 0.3, () => { shake = 0.7; });
-      }
-      bar();
-      const nx = $('#nx'); nx.classList.remove('hide');
-      nx.textContent = st.hp <= 0 || st.hearts <= 0 ? '결과 보기 ▶' : '다음 ▶';
-    });
-    $('#nx').onclick = () => {
-      if (ending || !answered) return;
-      SFX.tap(); st.qi++;
-      if (st.hp <= 0) {
-        ending = true; $('#nx').classList.add('hide');
-        V.tween(0.9, t => { K.g.scale.setScalar(Math.max(0.01, kScale * (1 - t))); K.g.rotation.y += 0.4; }, () => { V.burst(KP.clone().setY(1), '#ffd24a', 40); SFX.ok(8); });
-        later(1500, () => bossEnd(st, true));
-      } else if (st.hearts <= 0) bossEnd(st, false);
-      else ask();
-    };
-    V.onStep = dt => {
-      const time = V.time;
-      if (!ending) { kScale += (sizeOf() - kScale) * Math.min(1, dt * 5); K.g.scale.setScalar(kScale); }
-      K.b.position.y = Math.sin(time * 2.4) * 0.12 + (laugh > 0 ? Math.abs(Math.sin(time * 16)) * 0.35 : 0);
-      K.b.rotation.z = hurt > 0 ? Math.sin(hurt * 40) * 0.25 : 0; K.mouth.rotation.z = hurt > 0 ? PI : 0; K.mouth.position.y = hurt > 0 ? 0.6 : 0.85;
-      if (hurt > 0) hurt -= dt; if (laugh > 0) laugh -= dt;
-      me.body.position.y = cheer > 0 ? Math.sin((0.5 - cheer) * PI * 2) * 0.35 : Math.sin(time * 2.2) * 0.015; if (cheer > 0) cheer -= dt;
-      me.arms[1].rotation.x = cheer > 0 ? -2.6 : 0;
-      if (shake > 0) { shake -= dt; me.head.rotation.y = Math.sin(shake * 28) * 0.55; me.g.position.x = HP.x + Math.sin(shake * 40) * 0.08; } else { me.head.rotation.y = 0; me.g.position.x = HP.x; }
-    };
-    ask();
-    R3.debug = { kind: 'boss', st };
-  }
-
-  R3.clean = clean; R3.hub = hub; R3.boss = boss;
+  R3.clean = clean; R3.hub = hub;
+  Object.assign(R3.models, { duster, broom, mop, pile, cloud }); // 의뢰(r3d-job.js)에서도 써요
 })();

@@ -1,8 +1,8 @@
 /* 전용 점검 봇: 게임 페이지에서 불러 window.tidyBot() 을 실행하면
-   모든 미션과 먼지 대왕 결전을 끝까지 해 보고, 화면 밖으로 넘친 곳을 찾아 알려 줍니다.
+   의뢰 일곱 건과 모든 연습 미션, 상식 퀴즈를 끝까지 해 보고, 화면 밖으로 넘친 곳을 찾아 알려 줍니다.
    입체(3D) 화면은 R3.debug 손잡이로, 2D 대체 화면은 화면 요소를 눌러서 진행합니다.
    (게임에는 포함되지 않는 점검용 파일) */
-window.tidyBot = async function () {
+window.tidyBot = async function (part) { // part: 'jobs' 의뢰만, 'practice' 연습만, 없으면 모두
   const log = [], sleep = ms => new Promise(r => setTimeout(r, ms));
   const q = s => document.querySelector(s);
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(150); } return false; };
@@ -18,6 +18,21 @@ window.tidyBot = async function () {
   // 2D 화면은 이번 판에 뽑힌 물건(여분·계절에 따라 바뀜)을 알아야 해요
   let drawn = []; const draw0 = window.drawItems; window.drawItems = r => (drawn = draw0(r));
   showTitle(); check('title');
+  if (part !== 'practice' && R3.ok()) for (const j of JOBS) {
+    showBoard(); check('board'); if (!JOB.open(j)) log.push('의뢰가 안 열림: ' + j.id);
+    q(`.jb-card[data-j="${j.id}"]`).click(); check('letter ' + j.id); q('#go').click();
+    for (let ai = 0; ai < j.areas.length; ai++) {
+      const d = R3.debug, X = d.ext, tag = 'job ' + j.id + ai; await sleep(700); check(tag);
+      const P = d.items.map(i => i.g.position); P.forEach((a, i) => P.slice(i + 1).forEach(b => { if (Math.hypot(a.x - b.x, a.z - b.z) < 0.8) log.push('물건이 겹침 ' + tag); }));
+      for (let i = 0; i < d.items.length; i++) { d.take(i); if (i === 0) { await sleep(120); check(tag + ' held'); } d.scrub(); d.put(d.items[i].o.to); if (!d.items[i].done) log.push('못 놓음 ' + tag + ' ' + d.items[i].name); await sleep(40); }
+      for (let g = 0; g < 200 && !X.closing; g++) { X.next(); await sleep(90); }
+      if (X.pct !== 100) log.push('100%가 안 됨 ' + tag + ' ' + X.pct); check(tag + ' end');
+      await until(() => q('.result') || R3.debug !== d || q('#quiz .qa'), 9000);
+    }
+    for (let i = 0; j.ask && i < j.ask.length; i++) { check('job quiz'); q(`#quiz .qa[data-a="${BOSS_Q.find(x => x.q === j.ask[i][1]).a ? 1 : 0}"]`).click(); check('job quiz ex'); q('#nx').click(); }
+    if (!q('.result')) log.push('의뢰 결과 화면이 안 나옴: ' + j.id); else { check('job result ' + j.id); if (JOB.rec(j.id).stars !== 3) log.push('별 3개가 아님: ' + j.id); }
+  }
+  if (part === 'jobs') { showBoard(); check('board end'); return { size: innerWidth + 'x' + innerHeight, jobs: save.jobs, problems: [...new Set(log)] }; }
   for (const m of MISSIONS) {
     showHub(); check('hub');
     showIntro(m); check('intro ' + m.id); q('#go').click();
@@ -80,9 +95,8 @@ window.tidyBot = async function () {
     check('boss');
     const t = q('.qcard h3').textContent, z = BOSS_Q.find(x => x.q === t);
     q(`.oxb[data-a="${z.a ? 1 : 0}"]`).click(); await sleep(60); check('boss answered'); q('#nx').click(); await sleep(60);
-    if (R3.debug && R3.debug.kind === 'boss' && R3.debug.st.hp <= 0) { await until(() => q('.result'), 6000); break; }
   }
-  if (!q('.result')) log.push('보스 결과 화면이 안 나옴'); else check('boss result');
+  if (!q('.result')) log.push('퀴즈 결과 화면이 안 나옴'); else check('boss result');
   showHub(); check('hub final');
   return { size: innerWidth + 'x' + innerHeight, mode: R3.ok() ? '3D' : '2D', stars: totalStars(), boss: save.boss, problems: [...new Set(log)] };
 };

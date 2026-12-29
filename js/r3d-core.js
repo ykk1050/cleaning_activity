@@ -119,18 +119,25 @@ const R3 = (() => {
   }
 
   /* ---------- 캐릭터 ---------- */
-  function hero() {
+  function hero(o = {}) { // o: 의뢰인처럼 다른 사람으로 꾸밀 때의 색과 머리 모양
+    const skin = o.skin || '#ffd6b0', hair = o.hair || '#5a3a22', top = o.top || '#ffd24a', trim = o.trim || '#e8974a', pants = o.pants || '#3f5fa8';
     const g = G(), body = G(); g.add(body); blob(g, 0.45);
-    const legs = [-0.17, 0.17].map(x => { const l = G(); l.position.set(x, 0.5, 0); box(l, 0.22, 0.42, 0.24, '#3f5fa8', 0, -0.21, 0); box(l, 0.25, 0.14, 0.34, '#ffffff', 0, -0.43, 0.05); body.add(l); return l; });
-    cyl(body, 0.3, 0.36, 0.62, '#ffd24a', 0, 0.8, 0, 14); box(body, 0.3, 0.06, 0.02, '#e8974a', 0, 0.82, 0.34);
-    const arms = [-0.42, 0.42].map(x => { const a = G(); a.position.set(x, 1.02, 0); box(a, 0.16, 0.42, 0.18, '#ffd24a', 0, -0.18, 0); ball(a, 0.1, '#ffd6b0', 0, -0.44, 0); body.add(a); return a; });
+    const legs = [-0.17, 0.17].map(x => { const l = G(); l.position.set(x, 0.5, 0); box(l, 0.22, 0.42, 0.24, pants, 0, -0.21, 0); box(l, 0.25, 0.14, 0.34, '#ffffff', 0, -0.43, 0.05); body.add(l); return l; });
+    cyl(body, 0.3, 0.36, 0.62, top, 0, 0.8, 0, 14); box(body, 0.3, 0.06, 0.02, trim, 0, 0.82, 0.34);
+    const arms = [-0.42, 0.42].map(x => { const a = G(); a.position.set(x, 1.02, 0); box(a, 0.16, 0.42, 0.18, top, 0, -0.18, 0); ball(a, 0.1, skin, 0, -0.44, 0); body.add(a); return a; });
     const head = G(); head.position.y = 1.5; body.add(head);
-    ball(head, 0.4, '#ffd6b0', 0, 0, 0);
-    ball(head, 0.43, '#5a3a22', 0, 0.1, -0.07).scale.set(1, 0.92, 0.95);
-    ball(head, 0.18, '#5a3a22', -0.17, 0.3, 0.22).scale.y = 0.6; ball(head, 0.18, '#5a3a22', 0.14, 0.31, 0.22).scale.y = 0.6;
+    ball(head, 0.4, skin, 0, 0, 0);
+    ball(head, 0.43, hair, 0, 0.1, -0.07).scale.set(1, 0.92, 0.95);
+    ball(head, 0.18, hair, -0.17, 0.3, 0.22).scale.y = 0.6; ball(head, 0.18, hair, 0.14, 0.31, 0.22).scale.y = 0.6;
     ball(head, 0.055, '#222', -0.14, 0.0, 0.37); ball(head, 0.055, '#222', 0.14, 0.0, 0.37);
     ball(head, 0.06, '#ff9d9d', -0.25, -0.11, 0.31).scale.z = 0.4; ball(head, 0.06, '#ff9d9d', 0.25, -0.11, 0.31).scale.z = 0.4;
     arc(head, 0.08, 0.018, '#b4524a', 0, -0.13, 0.37).rotation.z = Math.PI;
+    if (o.style === 'long') { ball(head, 0.36, hair, 0, -0.22, -0.2).scale.set(1.1, 1.3, 0.6); }
+    if (o.style === 'bun') ball(head, 0.2, hair, 0, 0.52, -0.12);
+    if (o.style === 'tail') [-1, 1].forEach(s => ball(head, 0.16, hair, s * 0.46, -0.08, -0.08).scale.y = 1.6);
+    if (o.beard) ball(head, 0.24, hair, 0, -0.24, 0.17).scale.set(1.1, 0.6, 0.9);
+    if (o.glasses) [-1, 1].forEach(s => torus(head, 0.1, 0.016, '#333', s * 0.14, 0, 0.4));
+    if (o.apron) box(body, 0.44, 0.5, 0.03, o.apron, 0, 0.74, 0.35);
     return { g, body, head, arms, legs };
   }
   function dustBunny() {
@@ -143,7 +150,7 @@ const R3 = (() => {
   /* ---------- 화면: 그리기 도구 하나를 모든 입체 화면이 함께 써요 ---------- */
   let renderer = null, canvas = null, runId = 0, sparkGeo = null;
   const ROOM_CORNERS = [[-6.3, 0, -5.3], [6.2, 0, -5.3], [-6.3, 0, 5.1], [6.2, 0, 5.1], [-6.3, 3.3, -5.3], [6.2, 3.3, -5.3], [-6.3, 2.6, 5.1]];
-  function makeView(holder, opt = {}) {
+  function setup() {
     if (!renderer) {
       canvas = document.createElement('canvas'); canvas.className = 'r3d-cv';
       renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
@@ -151,6 +158,21 @@ const R3 = (() => {
       canvas.addEventListener('webglcontextlost', e => e.preventDefault());
       sparkGeo = new T.SphereGeometry(0.08, 8, 6); sparkGeo.userData.keep = true;
     }
+  }
+  // 의뢰인 얼굴 사진: 방에 서 있는 모형 그대로 찍어서 편지와 방의 모습이 같아요
+  function portrait(look) {
+    try {
+      setup(); renderer.setSize(200, 200, false); renderer.setClearColor('#fff0d2');
+      const s = new T.Scene(), c = new T.PerspectiveCamera(26, 1, 0.1, 20), h = hero(look);
+      s.add(new T.HemisphereLight('#ffffff', '#c9a27a', 2.1)); const d = new T.DirectionalLight('#fff4dd', 1.4); d.position.set(3, 5, 7); s.add(d);
+      h.g.rotation.y = 0.3; s.add(h.g); c.position.set(0, 1.6, 4.1); c.lookAt(0, 1.38, 0); renderer.render(s, c);
+      const q = document.createElement('canvas'); q.width = q.height = 200; q.getContext('2d').drawImage(canvas, 0, 0, 200, 200);
+      s.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      return q.toDataURL('image/jpeg', 0.85);
+    } catch (e) { return ''; }
+  }
+  function makeView(holder, opt = {}) {
+    setup();
     const my = ++runId;
     holder.appendChild(canvas);
     renderer.setClearColor(opt.clear || '#fff0d2');
@@ -175,6 +197,19 @@ const R3 = (() => {
           const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
           sparks.push({ s, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: (2 + Math.random() * 2.5) * up, t: 0.8 });
         }
+      },
+      // 지금 방 모습을 사진으로 남겨요 (이름표와 숨길 것은 빼고)
+      snap(hide = []) {
+        const off = []; scene.traverse(q => { if (q.visible && (q.isSprite || hide.includes(q))) off.push(q); });
+        off.forEach(q => { q.visible = false; });
+        camera.position.copy(camDir).multiplyScalar(V.base).add(home); camera.lookAt(home); camera.updateMatrixWorld();
+        renderer.render(scene, camera);
+        const c = document.createElement('canvas'), wide = V.W > V.H; let url = '';
+        const [fx, fy, fw, fh] = wide ? [0.13, 0.12, 0.66, 0.84] : [0, 0.2, 1, 0.45], sw = canvas.width * fw, sh = canvas.height * fh; // 방이 크게 나오게 가장자리는 잘라요
+        c.width = 520; c.height = Math.round(520 * sh / sw);
+        try { c.getContext('2d').drawImage(canvas, canvas.width * fx, canvas.height * fy, sw, sh, 0, 0, c.width, c.height); url = c.toDataURL('image/jpeg', 0.8); } catch (e) { url = ''; }
+        off.forEach(q => { q.visible = true; });
+        return url;
       },
       say(text, sec = 2.6) { const b = $('#bubble'); if (!b) return; b.textContent = text; b.classList.remove('hide'); bubbleT = sec; },
       px(v) { const q = v.clone().project(camera); return { x: (q.x + 1) / 2 * V.W, y: (1 - q.y) / 2 * V.H }; },
@@ -272,7 +307,21 @@ const R3 = (() => {
     const blocked = opt.blocked;
     let walkT = 0, stuck = 0;
     V.follow = me.g.position;
-    W.goTo = (x, z, at, cb) => { W.goal = { x, z, at, cb }; };
+    // 길 찾기(의뢰 방): 바닥을 촘촘한 칸으로 나눠, 가구를 돌아서 목표에 가장 가까운 칸까지 가는 길을 찾아요
+    const wide = (x, z) => blocked(x - 0.09, z - 0.09) || blocked(x + 0.09, z - 0.09) || blocked(x - 0.09, z + 0.09) || blocked(x + 0.09, z + 0.09); // 모서리에 걸리지 않게 조금 떨어져서 돌아요
+    const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.06); for (let i = 1; i <= n; i++) if (wide(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
+    function route(gx, gz) {
+      const p = me.g.position, s = 0.3, N = 41, at = i => [(i % N) * s - 6, Math.floor(i / N) * s - 6], prev = new Int32Array(N * N).fill(-2);
+      let start = -1, sd = 9; for (let i = 0; i < N * N; i++) { const q = at(i), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < sd && !wide(q[0], q[1])) { sd = d; start = i; } }
+      if (start < 0) return [];
+      const list = [start]; prev[start] = -1; let best = start, bd = 99;
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k], q = at(i), d = Math.hypot(q[0] - gx, q[1] - gz), cx = i % N; if (d < bd - 0.01) { bd = d; best = i; }
+        [[1, 1], [-1, -1], [0, N], [0, -N]].forEach(v => { const j = i + v[1]; if (cx + v[0] < 0 || cx + v[0] >= N || j < 0 || j >= N * N || prev[j] !== -2) return; const r = at(j); if (wide(r[0], r[1])) return; prev[j] = i; list.push(j); });
+      }
+      const path = []; for (let i = best; i >= 0; i = prev[i]) path.unshift(at(i)); return path;
+    }
+    W.goTo = (x, z, at, cb) => { W.goal = { x, z, at, cb, path: opt.nav && !clear(me.g.position.x, me.g.position.z, x, z) ? route(x, z) : null }; };
     W.update = dt => {
       let vx = 0, vz = 0;
       if (!W.frozen) {
@@ -281,7 +330,13 @@ const R3 = (() => {
         vz = W.move.y + (k.ArrowDown || k.KeyS ? 1 : 0) - (k.ArrowUp || k.KeyW ? 1 : 0);
         if (vx || vz) W.goal = null;
         else if (W.goal) {
-          const g = W.goal, dx = g.x - me.g.position.x, dz = g.z - me.g.position.z, d = Math.hypot(dx, dz);
+          const g = W.goal, q = me.g.position; let tx = g.x, tz = g.z;
+          if (g.path) {
+            while (g.path.length && Math.hypot(g.path[0][0] - q.x, g.path[0][1] - q.z) < 0.16) g.path.shift();
+            while (g.path.length > 1 && clear(q.x, q.z, g.path[1][0], g.path[1][1])) g.path.shift();
+            if (g.path.length) { tx = g.path[0][0]; tz = g.path[0][1]; } else g.path = null;
+          }
+          const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz);
           if (g.at ? g.at() : d < 0.15) { W.goal = null; if (g.cb) g.cb(); }
           else if (d < 0.12) W.goal = null;
           else { vx = dx / d; vz = dz / d; }
@@ -295,7 +350,8 @@ const R3 = (() => {
         // 가구에 막히면 옆으로 돌아가요
         if (W.goal && Math.hypot(p.x - bx, p.z - bz) < sp * 0.35) {
           stuck += dt; const side = p.x <= W.goal.x ? 1 : -1;
-          if (!blocked(p.x + side * sp, p.z)) p.x += side * sp; else if (!blocked(p.x, p.z + sp)) p.z += sp;
+          if (W.goal.path) { /* 길을 따라가는 중에는 옆걸음하지 않아요 */ }
+          else if (!blocked(p.x + side * sp, p.z)) p.x += side * sp; else if (!blocked(p.x, p.z + sp)) p.z += sp;
           if (stuck > 1.2) { W.goal = null; stuck = 0; }
         } else stuck = 0;
         const want = Math.atan2(vx, vz); let diff = want - me.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -352,9 +408,10 @@ const R3 = (() => {
   }
   function sortRound(st) {
     const m = st.m, free = st.free || null; // free: 나만의 옷장(어디에나 넣기·찾기·돌보기)
-    const r = free ? free.round : resolveRound(m.rounds[st.ri]), S = R3.SCENES[m.id][st.ri];
+    const job = st.job || null; let ext = null; // job: 의뢰. 창문·먼지·쓸기·닦기는 r3d-job.js가 ext로 얹어요 (연습 미션에서는 늘 비어 있어요)
+    const r = free ? free.round : job ? job.round : resolveRound(m.rounds[st.ri]), S = job ? job.scene : R3.SCENES[m.id][st.ri];
     R3.season = r.season; R3.roomClear = (S.view || {}).clear || '#fff0d2';
-    screen('r3d', VIEW_HTML + hudHtml(free ? '나만의 옷장' : m.title, r.name) + PLAY_HTML + (r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
+    screen('r3d', VIEW_HTML + hudHtml(free ? '나만의 옷장' : m.title, r.name) + PLAY_HTML + (job ? '<div class="r3d-quiz hide" id="quiz"></div>' : r.season ? `<div class="season-badge ${r.season}">${SEASON[r.season].e} 지금은 <b>${SEASON[r.season].n}</b></div>` : r.today ? `<div class="season-badge">${r.todayE || '📅'} 오늘은 <b>${r.today}</b></div>` : ''));
     const V = makeView($('#view'), S.view || {}), scene = V.scene;
     const ctx = { V, scene, st };
     S.room(scene, ctx);
@@ -367,24 +424,27 @@ const R3 = (() => {
       const ring = mesh(new T.RingGeometry(0.62, 0.8, 32), new T.MeshBasicMaterial({ color: z.c, transparent: true, opacity: 0.85, depthWrite: false }), P.x, 0.03, P.z, scene);
       ring.rotation.x = -Math.PI / 2; ring.scale.set(Math.max(1, P.w / 1.2), Math.max(1, P.d / 1.2), 1); ring.visible = false;
       const zone = { kind: 'zone', id: z.id, z, P, g, l1, l2, ring, n: 0 };
-      const h = mesh(new T.BoxGeometry(P.w + 0.3, P.ly + 0.3, P.d + 0.3), hitMat, P.x, (P.ly + 0.3) / 2, P.z, scene);
+      const hh = job ? P.ly * 0.55 : P.ly + 0.3; // 의뢰 방은 가구가 앞뒤로 놓여서, 뒤 가구를 가리지 않게 가구 크기와 이름표만 눌려요
+      const h = mesh(new T.BoxGeometry(P.w + 0.3, hh, P.d + 0.3), hitMat, P.x, hh / 2, P.z, scene);
       h.userData = zone; hits.push(h);
+      if (job) { const hl = mesh(new T.BoxGeometry(1.4, 0.5, 0.1), hitMat, P.x, P.ly, P.z, scene); hl.userData = zone; hits.push(hl); }
       return zone;
     });
     function blocked(x, z) {
       if (x < -5.75 || x > 5.75 || z < -4.8 || z > 4.7) return true;
+      if ((S.solids || []).some(q => Math.abs(x - q.x) < q.w / 2 + 0.32 && Math.abs(z - q.z) < q.d / 2 + 0.32)) return true;
       return zones.some(q => Math.abs(x - q.P.x) < q.P.w / 2 + 0.32 && Math.abs(z - q.P.z) < q.P.d / 2 + 0.32);
     }
     const spots = shuffle((S.spawn || SPAWN).filter(p => !blocked(p[0], p[1]) && !zones.some(q => Math.abs(p[0] - q.P.x) < q.P.w / 2 + 0.9 && Math.abs(p[1] - q.P.z) < q.P.d / 2 + 0.9)));
-    const items = shuffle(free ? free.items.slice() : drawItems(r)).map((o, i) => {
-      const look = S.look[o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
+    const items = shuffle(free ? free.items.slice() : job ? r.items.slice() : drawItems(r)).map((o, i) => {
+      const look = S.look[o.dn || o.n], g = G(), model = look.make(), shadow = blob(g, 0.42), sp = spots[i % spots.length];
       model.rotation.y = Math.random() * 1.2 - 0.6; g.add(model); g.scale.setScalar(look.size || 1.35); g.position.set(sp[0], 0, sp[1]); scene.add(g);
       const mark = label(SEASON[o.season] ? SEASON[o.season].e : o.today ? '⭐' : '!', SEASON[o.season] ? SEASON[o.season].c : o.today ? '#d9a21b' : '#e8974a', null, 0.85); mark.position.y = 1.1; g.add(mark);
       const item = { kind: 'item', i, o, look, g, model, shadow, mark, ready: !o.prep, done: false, name: o.n };
       const h = mesh(new T.SphereGeometry(0.62, 8, 6), hitMat, 0, 0.35, 0, g); h.userData = item; item.hit = h; hits.push(h);
       return item;
     });
-    const W = makeWalker(V, { blocked }), me = W.me;
+    const W = makeWalker(V, S.start ? { blocked, nav: !!job, x: S.start[0], z: S.start[1] } : { blocked }), me = W.me;
     const bunnies = S.bunnies === false ? [] : [0, 1, 2].map(k => {
       const g = dustBunny(); g.position.set(-2 + k * 2.3, 0, 3 - k); scene.add(g); blob(g, 0.3);
       const h = mesh(new T.SphereGeometry(0.55, 8, 6), hitMat, 0, 0.3, 0, g);
@@ -393,7 +453,7 @@ const R3 = (() => {
 
     let held = null, prep = null, left = items.length, ended = false, nearLabel = '', finding = null;
     const actBtn = $('#act'), tag = $('#tag');
-    const leftText = () => `남은 물건 ${left}`;
+    const leftText = () => (ext ? ext.left() : `남은 물건 ${left}`);
     updHud(st, leftText());
     setTip('', free ? free.tip : (r.seasonal || r.today) ? r.guide : S.tip || '조이스틱이나 바닥 누르기로 움직여요. 물건을 줍고, 알맞은 곳에 갖다 놓아요!');
     $('#pause').onclick = () => { SFX.tap(); openMenu('play'); };
@@ -408,6 +468,7 @@ const R3 = (() => {
     function showZones(on) { zones.forEach(z => { z.ring.visible = on; z.l1.visible = !on; z.l2.visible = on; }); }
 
     function pickUp(it) {
+      if (ext && !ext.canPick(it)) return;
       held = it; W.goal = null; W.arms = 1;
       it.mark.visible = false; it.shadow.visible = false; it.hit.visible = false;
       SFX.pick(); showZones(true);
@@ -415,6 +476,7 @@ const R3 = (() => {
       if (!it.ready) beginPrep(it);
       else if (free && free.picked) free.picked(it.o);
       else setTip('', `「${it.name}」${eul(it.name)} 들었어요. 어디에 두어야 할까요?`);
+      if (ext) ext.picked(it);
     }
     /* ----- 손질: 동작마다 알맞은 손동작 (wipe 문지르기 · shake 흔들기 · tap 톡톡 · hold 꾹 ), 떼기·따르기·헹구기처럼 물건을 직접 만지는 손질은 작업대(prep3d.js)에서 해요 ----- */
     const GICON = { wipe: '🧽', shake: '↔️', tap: '👆' };
@@ -484,16 +546,17 @@ const R3 = (() => {
     function place(zone) {
       const it = held; if (!it || prep || bench) return;
       const any = free && free.kind === 'place'; // 내 옷장은 어디에 넣든 내 마음
-      if ((any || zone.id === it.o.to) && !it.stowed) { // 넣기 전에 옷은 개고, 책은 바로 돌려요
-        const job = R3.stowJob && R3.stowJob(it, zone);
-        if (job) { W.goal = null; return openBench(job.spec, () => { it.stowed = job.model(); place(zone); }); }
+      const right = zone.id === it.o.to || !!(it.o.also && it.o.also.includes(zone.id));
+      if ((any || right) && !it.stowed) { // 넣기 전에 옷은 개고, 책은 바로 돌려요
+        const stow = R3.stowJob && R3.stowJob(it, zone);
+        if (stow) { W.goal = null; return openBench(stow.spec, () => { it.stowed = stow.model(); place(zone); }); }
       }
-      if (!any && zone.id !== it.o.to) {
+      if (!any && !right) {
         const zc = r.zones.find(z => z.id === it.o.to);
         addMiss(st); updHud(st, leftText()); SFX.bad(); W.shake = 0.7; W.goal = null;
         V.say('음… 여기는 아니야!'); setTip('bad', `❌ 음… 여기는 아니야! 힌트: ${it.o.hint || zc.desc}`); return;
       }
-      held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (!any) { addScore(st); DEX.add(m.id, it.o.n); } else it.o.at = zone.id;
+      held = null; W.goal = null; W.arms = 0; it.done = true; left--; if (!any) { addScore(st); DEX.add(it.o.mid || m.id, it.o.dn || it.o.n); } else it.o.at = zone.id;
       showZones(false); tag.classList.add('hide');
       const P = zone.P, own = it.look.slot || (it.look.slotAt && it.look.slotAt[zone.id]), k = own ? 0 : zone.n++, s = own || P.slots[k % P.slots.length], lift = own ? 0 : Math.floor(k / P.slots.length) * 0.16;
       const from = it.g.position.clone(), to = new T.Vector3(P.x + s[0], s[1] + lift, P.z + s[2]);
@@ -511,6 +574,7 @@ const R3 = (() => {
       });
       V.say(any ? '여기에 두자!' : ['좋았어!', '반짝!', '제자리 찾았다!', '깔끔해!'][left % 4], 1.4);
       setTip('ok', any ? `「${it.name}」 → ${zone.z.name}` : '⭕ ' + it.o.tip); updHud(st, leftText());
+      if (ext) return ext.placed(it);
       if (left === 0 && free) { later(900, free.done); return; }
       if (left === 0) {
         ended = true; W.frozen = true;
@@ -534,6 +598,7 @@ const R3 = (() => {
     }
     function findNear() {
       let best = null, bd = 9;
+      if (ext && !held) { const t = ext.findNear(); if (t && t.first) return t; best = t; if (t) bd = 1.0; }
       if (held || finding) zones.forEach(z => { const d = reach(z); if (canReach(z) && d < bd) { bd = d; best = z; } });
       else items.forEach(it => { if (it.done) return; const d = reach(it); if (canReach(it) && d < bd) { bd = d; best = it; } });
       return best;
@@ -541,7 +606,7 @@ const R3 = (() => {
     function act() {
       if (ended || prep || bench) return;
       const t = findNear(); if (!t) return;
-      if (t.kind === 'item') pickUp(t); else if (finding) finding(t.id); else place(t);
+      if (t.kind === 'item') pickUp(t); else if (t.kind === 'ext') t.act(); else if (finding) finding(t.id); else place(t);
     }
     actBtn.onclick = act; W.onAct = act;
     W.bindStick($('#stick'), $('#knob'));
@@ -552,8 +617,11 @@ const R3 = (() => {
       if (ended) return;
       if (bench) return bench.down(e);
       if (prep) { prepDown(e); return; }
-      const list = V.pick(e, hits).filter(u => u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held && !finding) : true);
+      if (ext && !held && ext.down(e)) return;
+      const list = V.pick(e, hits).filter(u => u.kind === 'ext' ? !held && u.on() : u.kind === 'bunny' ? !u.gone : u.kind === 'item' ? (!u.done && !held && !finding) : true);
       const t = list.find(u => u.kind === 'bunny') || list.find(u => u.kind === 'item') || list.find(u => u.kind === 'zone' && (held || finding)) || null;
+      const x = ext && list.find(u => u.kind === 'ext');
+      if (x && (!t || x.first)) { SFX.tap(); if (x.near()) return x.act(); return W.goTo(x.x, x.z, x.near, x.act); }
       if (t && t.kind === 'bunny') return chaseBunny(t);
       if (t) {
         SFX.tap();
@@ -565,8 +633,8 @@ const R3 = (() => {
       const p = V.floorPoint();
       if (p) W.goTo(p.x, p.z);
     });
-    view.addEventListener('pointermove', e => { if (bench) bench.move(e); else prepMove(e); });
-    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, e => { if (bench) bench.up(e); else prepUp(); }));
+    view.addEventListener('pointermove', e => { if (bench) bench.move(e); else if (prep) prepMove(e); else if (ext) ext.move(e); });
+    ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, e => { if (bench) bench.up(e); else { prepUp(); if (ext) ext.up(); } }));
 
     V.onStep = dt => {
       const time = V.time;
@@ -593,8 +661,9 @@ const R3 = (() => {
         else if (b.wait < 0) { b.wait = 1 + Math.random() * 2; const x = -4 + Math.random() * 8, z = -2 + Math.random() * 6; if (!blocked(x, z)) { b.tx = x; b.tz = z; } }
       });
       if (S.step) S.step(ctx, dt);
+      if (ext) ext.step(dt);
       const t = prep || ended ? null : findNear();
-      const lb = prep ? '' : ended ? '' : t ? (t.kind === 'item' ? `✋ 줍기: ${t.name}` : `${finding ? '🔍 찾기' : '📥 놓기'}: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
+      const lb = prep ? '' : ended ? '' : t ? (t.kind === 'ext' ? t.text : t.kind === 'item' ? `✋ 줍기: ${t.name}` : `${finding ? '🔍 찾기' : '📥 놓기'}: ${t.z.name}`) : held ? '놓을 곳으로 가요' : '물건에 다가가요';
       actBtn.style.display = t ? '' : 'none';
       if (lb !== nearLabel) { nearLabel = lb; actBtn.textContent = lb; actBtn.disabled = !t; }
     };
@@ -621,8 +690,16 @@ const R3 = (() => {
       screen(id) { const z = zones.find(q => q.id === id), r = V.holder.getBoundingClientRect(), c = V.px(new T.Vector3(z.P.x, z.P.ly * 0.45, z.P.z)); return { x: r.left + c.x, y: r.top + c.y }; }
     };
 
+    if (job) {
+      ext = job.attach({ V, scene, W, me, hits, hitMat, zones, items, st, S, blocked, hud: () => updHud(st, ext ? ext.left() : ''),
+        get held() { return held; }, get left() { return left; }, get busy() { return !!(prep || bench); },
+        end() { ended = true; W.frozen = true; W.goal = null; }, get ended() { return ended; } });
+      updHud(st, leftText());
+    }
+
     // 점검 봇용 손잡이
     R3.debug = {
+      get ext() { return ext; },
       bunny() { const b = bunnies.find(x => !x.gone); if (!b) return null; const r = V.holder.getBoundingClientRect(), c = V.px(b.g.position.clone().setY(0.3)); return { x: r.left + c.x, y: r.top + c.y, dist: Math.hypot(b.g.position.x - me.g.position.x, b.g.position.z - me.g.position.z), left: bunnies.filter(x => !x.gone).length }; },
       kind: 'sort', items, zones, me,
       take(i) { if (!held && !items[i].done) { me.g.position.set(items[i].g.position.x, 0, items[i].g.position.z); pickUp(items[i]); } },
@@ -636,7 +713,7 @@ const R3 = (() => {
   }
 
   return {
-    ok, debug: null, SCENES: {}, sort: sortStart, sortRound,
+    ok, portrait, debug: null, SCENES: {}, sort: sortStart, sortRound,
     sortApi: null, bench: null, recipes: {}, stowJob: null, kit: { T, mat, mesh, box, cyl, tube, ball, dome, cone, torus, arc, disc, G, label, emojiSprite, face, blob, shell, hero, dustBunny, makeView, makeWalker, VIEW_HTML, PLAY_HTML, SPAWN, eul }
   };
 })();

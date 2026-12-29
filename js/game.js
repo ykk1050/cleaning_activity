@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.039';
+const VERSION = 'v1.040';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -14,7 +14,7 @@ const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 /* ---------- 저장 (막혀 있어도 게임은 계속) ---------- */
 function loadSave() {
-  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } };
+  const d = { best: {}, boss: 0, mute: false, music: true, intro: false, jobIntro: false, jobs: {}, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } };
   try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j && typeof j === 'object') return Object.assign(d, j); } catch (e) { /* 저장 불가 */ }
   return d;
 }
@@ -151,7 +151,7 @@ function openMenu(ctx) {
     <h2>${ctx === 'play' ? '⏸ 잠깐 멈춤' : '⚙ 설정'}</h2>
     ${ctx === 'play' ? `<button class="btn" data-a="close">▶ 계속하기</button>
       <button class="btn alt" data-a="retry">↻ 처음부터 다시</button>
-      <button class="btn alt" data-a="hub">🏠 방으로 나가기</button>` : ''}
+      <button class="btn alt" data-a="hub">${cur && cur.m.type === 'job' ? '📋 게시판으로 나가기' : '🏠 방으로 나가기'}</button>` : ''}
     <button class="btn alt" data-a="snd">${snd()}</button>
     <button class="btn alt" data-a="mus">${mus()}</button>
     ${ctx === 'hub' ? '<button class="btn alt" data-a="title">처음 화면으로</button>' : ''}
@@ -166,10 +166,10 @@ function openMenu(ctx) {
     else if (a === 'snd') { save.mute = !save.mute; store(); b.textContent = snd(); if (save.mute) BGM.stop(); else BGM.start(); SFX.tap(); }
     else if (a === 'mus') { save.music = save.music === false; store(); b.textContent = mus(); if (save.music === false) BGM.stop(); else BGM.start(); SFX.tap(); }
     else if (a === 'retry') { if (cur) startMission(cur.m, true); }
-    else if (a === 'hub') showHub();
+    else if (a === 'hub') { if (cur && cur.m.type === 'job') showBoard(); else showHub(); }
     else if (a === 'title') showTitle();
-    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>모은 별, 꾸미기 보상, 도감, 타임어택·옷장 기록이 사라져요.</small>', () => {
-      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } }; store(); showTitle();
+    else if (a === 'reset') confirmBox('기록을 모두 지울까요?<br><small>끝낸 의뢰, 모은 별, 꾸미기 보상, 도감, 타임어택·옷장 기록이 사라져요.</small>', () => {
+      save = { best: {}, boss: 0, mute: save.mute, music: save.music, intro: false, jobIntro: false, jobs: {}, deco: {}, dex: {}, rush: { best: 0 }, closet: { best: 0 } }; store(); showTitle();
     }, () => openMenu(ctx));
   });
 }
@@ -193,31 +193,31 @@ function showTitle() {
     <div class="deco" aria-hidden="true"><i>🧦</i><i>📚</i><i>🧸</i><i>👕</i><i>🥫</i><i>✏️</i></div>
     <div class="title-wrap">
       <div class="logo"><span>✨ 반짝반짝 ✨</span><b>정리 대작전</b></div>
-      <p class="sub">엉망이 된 방을 정리하고 <b>먼지 대왕</b>을 물리쳐요!</p>
+      <p class="sub">이웃의 의뢰를 받아 어질러진 방을 <b>되살려요!</b></p>
       <button class="btn big" id="start">▶ 시작하기</button>
       <button class="btn alt" id="opt">⚙ 설정</button>
     </div>
     ${footHtml()}`);
-  $('#start').onclick = () => { SFX.tap(); if (save.intro) showHub(); else showStory(0); };
+  $('#start').onclick = () => { SFX.tap(); if (save.jobIntro) showBoard(); else showStory(0); };
   $('#opt').onclick = () => { SFX.tap(); openMenu('title'); };
 }
 
 const STORY = [
-  ['😴', '어느 날 아침, 눈을 떠 보니…', '방이 엉망진창이 되어 있었어요!'],
-  ['dust', '「크하하! 나는 먼지 대왕!」', '「어질러진 방은 모두 내 세상이다!」'],
-  ['🧹', '정리 비법을 익혀 방을 구해요!', '미션 6개를 모두 해내면 먼지 대왕과 겨룰 수 있어요.']
+  ['🏫', '학교에 새 동아리가 생겼어요.', '이름은 「제자리」. 정리가 어려운 이웃을 돕는 동아리예요.'],
+  ['📬', '게시판에 첫 편지들이 도착했어요.', '이삿짐, 옷장, 교실… 저마다 사연이 있는 방이에요.'],
+  ['🧹', '편지를 고르고, 그 방으로 가요!', '정리가 처음이라면 「나의 방」에서 먼저 연습해도 좋아요.']
 ];
 function showStory(i) {
   const s = STORY[i];
   screen('story', `<div class="story-card">
-    <div class="st-e">${s[0] === 'dust' ? '<div class="king small"><i></i><i></i><u></u></div>' : s[0]}</div>
+    <div class="st-e">${s[0]}</div>
     <h2>${s[1]}</h2><p>${s[2]}</p>
-    <button class="btn big" id="nx">${i < STORY.length - 1 ? '다음 ▶' : '정리 시작!'}</button>
+    <button class="btn big" id="nx">${i < STORY.length - 1 ? '다음 ▶' : '게시판 보기'}</button>
   </div>`);
   $('#nx').onclick = () => {
     SFX.tap();
     if (i < STORY.length - 1) showStory(i + 1);
-    else { save.intro = true; store(); showHub(); }
+    else { save.intro = save.jobIntro = true; store(); showBoard(); }
   };
 }
 
@@ -321,13 +321,6 @@ function roomSvg() {
       <g class="bub"><rect x="-58" y="-66" width="116" height="50" rx="16"/><path d="M-8 -17h16l-8 11z"/>
       <text class="bt" y="-45" text-anchor="middle">${m.icon} ${esc(m.short)}</text><text class="bs" y="-25" text-anchor="middle">${starText(st)}</text></g></g>`;
   });
-  if (allCleared() && !save.boss) {
-    const p = P(5, 2.600, 3.5);
-    s += `<g class="hot bosshot" data-m="boss" transform="translate(${p[0].toFixed(1)},${p[1].toFixed(1)})" role="button" aria-label="먼지 대왕과 결전">
-      <circle r="52" fill="#8d857c"/><circle cx="-16" cy="-6" r="9" fill="#fff"/><circle cx="16" cy="-6" r="9" fill="#fff"/><circle cx="-14" cy="-4" r="4" fill="#222"/><circle cx="18" cy="-4" r="4" fill="#222"/>
-      <path d="M-28 -22l18 8M28 -22l-18 8" stroke="#222" stroke-width="4" stroke-linecap="round"/><path d="M-14 20q14 -12 28 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>
-      <text y="-62" text-anchor="middle" font-size="28">👑</text></g>`;
-  }
   return `<svg class="room" viewBox="0 0 760 660" preserveAspectRatio="xMidYMid meet">${s}</svg>`;
 }
 
@@ -345,17 +338,16 @@ function decoPanel() {
 function showHub(decoMode) {
   cur = null;
   const total = totalStars(), max = MISSIONS.length * 3, pct = Math.round(total / max * 100);
-  const bossOpen = allCleared();
   const next = REWARDS.find(r => r.n > total);
   screen('hub', `
     <div class="hub-room">${R3.ok() ? R3.kit.VIEW_HTML + '<div class="r3d-bubble hide" id="bubble"></div>' : roomSvg()}</div>
     <aside class="panel${decoMode ? ' deco' : ''}">${decoMode ? decoPanel() : `
-      <div class="p-head"><h1>✨ 나의 방</h1><div class="hb"><button class="ibtn" id="dec" aria-label="방 꾸미기">🎨</button><button class="ibtn" id="opt" aria-label="설정">⚙</button></div></div>
+      <div class="p-head"><h1>✨ 나의 방 (연습)</h1><div class="hb"><button class="ibtn" id="dec" aria-label="방 꾸미기">🎨</button><button class="ibtn" id="opt" aria-label="설정">⚙</button></div></div>
       <div class="gauge" aria-label="반짝 지수 ${pct}%"><i style="width:${pct}%"></i><span>반짝 지수 ${pct}% · ★ ${total}/${max}</span></div>
-      <p class="p-hint">${bossOpen ? (save.boss ? '🏅 먼지 대왕을 물리쳤어요! 별 3개에 도전해 봐요.' : '👑 먼지 대왕이 나타났어요! 결전에 나서요!') : '방에서 이름표를 누르거나 아래에서 미션을 골라요.'}</p>
+      <p class="p-hint">방에서 이름표를 누르거나 아래에서 연습할 것을 골라요.</p>
       <div class="mlist">
         ${MISSIONS.map(m => `<button class="mbtn${starsOf(m.id) ? ' done' : ''}" data-m="${m.id}"><span class="me">${m.icon}</span><span class="mt">${esc(m.title)}</span><span class="ms">${starText(starsOf(m.id))}</span></button>`).join('')}
-        <button class="mbtn boss${bossOpen ? '' : ' locked'}" data-m="boss"><span class="me">${bossOpen ? '👑' : '🔒'}</span><span class="mt">${bossOpen ? '먼지 대왕과 결전!' : '먼지 대왕 (미션 6개를 모두 끝내면 열려요)'}</span><span class="ms">${save.boss ? '🏅' : ''}</span></button>
+        <div class="mrow two"><button class="mbtn board" data-m="board"><span class="me">📋</span><span class="mt">의뢰 게시판</span></button><button class="mbtn" data-m="boss"><span class="me">❓</span><span class="mt">상식 퀴즈</span><span class="ms">${save.boss ? '🏅' : ''}</span></button></div>
         <div class="mrow"><button class="mbtn extra" data-m="closetplay"><span class="me">👕</span><span class="mt">나의 옷장<small>${save.closet && save.closet.best ? '최고 ' + save.closet.best : '정리하기'}</small></span></button><button class="mbtn extra" data-m="rush"><span class="me">⏱️</span><span class="mt">타임어택<small>${save.rush && save.rush.best ? '최고 ' + save.rush.best : '도전!'}</small></span></button><button class="mbtn extra" data-m="dex"><span class="me">📖</span><span class="mt">정리 도감<small>${DEX.count()}/${DEX.catalog().length}</small></span></button></div>
       </div>
       <div class="rewards" aria-label="꾸미기 보상">${REWARDS.map(r => `<span class="rw${total >= r.n ? ' on' : ''}" title="${esc(r.name)}">${total >= r.n ? r.e : '🎁'}<small>★${r.n}</small></span>`).join('')}</div>
@@ -375,7 +367,8 @@ function showHub(decoMode) {
     $('#opt').onclick = () => { SFX.tap(); openMenu('hub'); };
   }
   const open = id => {
-    if (id === 'boss') { if (bossOpen) showBossIntro(); else { const h = $('.p-hint'); h.textContent = '🔒 미션 6개를 모두 끝내면 먼지 대왕과 겨룰 수 있어요!'; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); } return; }
+    if (id === 'board') return showBoard();
+    if (id === 'boss') return showBossIntro();
     if (id === 'rush') return showRushIntro();
     if (id === 'closetplay') return showClosetIntro();
     if (id === 'dex') return DEX.show();
@@ -398,6 +391,7 @@ function showIntro(m) {
   $('#go').onclick = () => { SFX.tap(); startMission(m); };
 }
 function startMission(m) {
+  if (m.type === 'job') return JOB.start(m.job);
   if (m.id === 'rush') return startRush();
   if (m.id === 'closetplay') return startCloset();
   DEX.reset();
@@ -611,7 +605,7 @@ function cleanQuiz(st, qi) {
 /* ---------- 결과 ---------- */
 function finish(m, st) {
   const stars = st.mistakes <= 1 ? 3 : st.mistakes <= 4 ? 2 : 1;
-  const before = totalStars(), wasAll = allCleared();
+  const before = totalStars();
   const b = save.best[m.id];
   const isBest = !b || st.score > b.score;
   save.best[m.id] = { stars: Math.max(stars, b ? b.stars : 0), score: Math.max(st.score, b ? b.score : 0) };
@@ -619,7 +613,6 @@ function finish(m, st) {
   const after = totalStars();
   const got = REWARDS.filter(r => r.n > before && r.n <= after);
   const gotDeco = WALLS.concat(RUGS).filter(o => o.n > before && o.n <= after);
-  const bossNew = !wasAll && allCleared();
   SFX.win();
   screen('result', `<div class="card-big res">
     <h2>${stars === 3 ? '완벽해요! 🎉' : stars === 2 ? '잘했어요! 👏' : '해냈어요! 😊'}</h2>
@@ -628,7 +621,6 @@ function finish(m, st) {
     ${got.map(r => `<p class="r-gift">🎁 새 꾸미기 보상: ${r.e} ${esc(r.name)}!</p>`).join('')}
     ${gotDeco.map(o => `<p class="r-gift">🎨 새 ${WALLS.includes(o) ? '벽지' : '깔개'}: ${o.e} ${esc(o.name)}! (나의 방 → 🎨)</p>`).join('')}
     ${DEX.freshHtml()}
-    ${bossNew ? '<p class="r-gift boss">👑 방이 깨끗해지자 먼지 대왕이 나타났어요!</p>' : ''}
     <h3>오늘 익힌 정리 비법</h3>
     <ul class="rules small">${m.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
     <div class="row"><button class="btn alt" id="again">↻ 다시 하기</button><button class="btn big" id="home">🏠 방으로</button></div>
@@ -645,19 +637,18 @@ function confetti() {
   setTimeout(() => box.remove(), 3200);
 }
 
-/* ---------- 먼지 대왕 결전 (○× 문제) ---------- */
-const BOSS = { id: 'boss', title: '먼지 대왕과 결전', type: 'boss' };
+/* ---------- 정리 상식 퀴즈 (○× 문제) ---------- */
+const BOSS = { id: 'boss', title: '정리 상식 퀴즈', type: 'boss' };
 function showBossIntro() {
   screen('intro', `<div class="card-big">
-    <div class="ib-head"><div class="king small"><i></i><i></i><u></u></div><div><h2>먼지 대왕과 결전!</h2><p>「내 문제를 맞힐 수 있을까? 크하하!」</p></div></div>
-    <ul class="rules"><li>문장이 맞으면 ○, 틀리면 ×를 눌러요.</li><li>맞힐 때마다 먼지 대왕의 힘이 줄어요.</li><li>틀리면 하트가 하나 줄어요. 하트 3개가 모두 사라지면 다시 도전!</li></ul>
-    <div class="row"><button class="btn alt" id="back">← 방으로</button><button class="btn big" id="go">결전 시작!</button></div>
+    <div class="ib-head"><span class="ib-e">❓</span><div><h2>정리 상식 퀴즈</h2><p>의뢰를 나가기 전에 정리 상식을 점검해요.</p></div></div>
+    <ul class="rules"><li>문장이 맞으면 ○, 틀리면 ×를 눌러요.</li><li>여덟 문제를 맞히면 통과예요.</li><li>틀리면 하트가 하나 줄어요. 하트 3개가 모두 사라지면 다시 도전!</li></ul>
+    <div class="row"><button class="btn alt" id="back">← 방으로</button><button class="btn big" id="go">퀴즈 시작!</button></div>
   </div>`);
   $('#back').onclick = () => { SFX.tap(); showHub(); };
   $('#go').onclick = () => { SFX.tap(); startBoss(); };
 }
 function startBoss() {
-  if (R3.ok()) return R3.boss();
   const st = { hp: 8, max: 8, hearts: 3, qs: bossQuestions(), qi: 0, score: 0 };
   cur = { m: BOSS, st };
   bossQ(st);
@@ -666,10 +657,9 @@ function bossQ(st) {
   const q = st.qs[st.qi % st.qs.length];
   let answered = false;
   screen('boss', `<header class="hud"><button class="ibtn" id="pause" aria-label="일시정지">⏸</button>
-      <div class="hud-t"><b>먼지 대왕과 결전</b><span>맞으면 ○, 틀리면 ×</span></div>
+      <div class="hud-t"><b>정리 상식 퀴즈</b><span>맞으면 ○, 틀리면 ×</span></div>
       <div class="hud-s"><span class="pill hearts">${'❤️'.repeat(st.hearts)}${'🤍'.repeat(3 - st.hearts)}</span></div></header>
-    <div class="boss-top"><div class="king" id="king"><i></i><i></i><u></u></div>
-      <div class="hpbar" aria-label="먼지 대왕의 힘"><i style="width:${st.hp / st.max * 100}%"></i><span>먼지 대왕의 힘 ${st.hp}/${st.max}</span></div></div>
+    <div class="boss-top"><div class="hpbar" aria-label="맞힌 문제"><i style="width:${(1 - st.hp / st.max) * 100}%"></i><span>맞힌 문제 ${st.max - st.hp}/${st.max}</span></div></div>
     <div class="qcard"><h3>${esc(q.q)}</h3><p id="ex" class="ex"></p></div>
     <div class="ox"><button class="oxb o" data-a="1" aria-label="맞아요">○</button><button class="oxb x" data-a="0" aria-label="틀려요">×</button></div>
     <button class="btn big hide" id="nx">다음 ▶</button>`);
@@ -677,10 +667,10 @@ function bossQ(st) {
   $('.ox').addEventListener('click', e => {
     const b = e.target.closest('.oxb'); if (!b || answered) return;
     answered = true;
-    const right = (b.dataset.a === '1') === q.a, ex = $('#ex'), king = $('#king');
-    if (right) { bossRight(q); st.hp--; st.score += 100; SFX.hit(); king.classList.add('hurt'); ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip; }
-    else { st.hearts--; SFX.bad(); king.classList.add('laugh'); ex.className = 'ex bad'; ex.textContent = `❌ 아쉬워요! 답은 ${q.a ? '○' : '×'}. ${q.tip}`; }
-    $('.hpbar i').style.width = (st.hp / st.max * 100) + '%'; $('.hpbar span').textContent = `먼지 대왕의 힘 ${st.hp}/${st.max}`;
+    const right = (b.dataset.a === '1') === q.a, ex = $('#ex');
+    if (right) { bossRight(q); st.hp--; st.score += 100; SFX.hit(); ex.className = 'ex ok'; ex.textContent = '⭕ 맞혔어요! ' + q.tip; }
+    else { st.hearts--; SFX.bad(); ex.className = 'ex bad'; ex.textContent = `❌ 아쉬워요! 답은 ${q.a ? '○' : '×'}. ${q.tip}`; }
+    $('.hpbar i').style.width = ((1 - st.hp / st.max) * 100) + '%'; $('.hpbar span').textContent = `맞힌 문제 ${st.max - st.hp}/${st.max}`;
     $('.hearts').textContent = '❤️'.repeat(st.hearts) + '🤍'.repeat(3 - st.hearts);
     $$('.oxb').forEach(o => { o.disabled = true; });
     b.classList.add(right ? 'right' : 'wrong');
@@ -694,11 +684,11 @@ function bossEnd(st, win) {
   if (win) { save.boss = Math.max(save.boss, st.hearts); store(); SFX.win(); } else SFX.lose();
   const newDeco = win ? WALLS.concat(RUGS).filter(o => o.boss && o.boss > oldBoss && o.boss <= save.boss) : [];
   screen('result', `<div class="card-big res">
-    <h2>${win ? '먼지 대왕을 물리쳤어요! 🏅' : '앗, 조금만 더!'}</h2>
-    <div class="st-e">${win ? '🏆' : '<div class="king small"><i></i><i></i><u></u></div>'}</div>
-    <p class="r-line">${win ? `남은 하트 ${'❤️'.repeat(st.hearts)} · 이제 여러분은 <b>정리왕</b>이에요!` : '「크하하! 정리 비법을 더 익히고 오너라!」 미션을 다시 하면서 비법을 살펴봐요.'}</p>
+    <h2>${win ? '퀴즈를 통과했어요! 🏅' : '앗, 조금만 더!'}</h2>
+    <div class="st-e">${win ? '🏆' : '📖'}</div>
+    <p class="r-line">${win ? `남은 하트 ${'❤️'.repeat(st.hearts)} · 정리 상식이 탄탄해요!` : '연습 미션에서 정리 비법을 다시 살펴보고 도전해 봐요.'}</p>
     ${newDeco.map(o => `<p class="r-gift">🎨 새 ${WALLS.includes(o) ? '벽지' : '깔개'}: ${o.e} ${esc(o.name)}! (나의 방 → 🎨)</p>`).join('')}
-    ${win ? '<p class="r-gift">먼지 대왕: 「으악, 이렇게 깨끗한 방에서는 살 수 없어…!」</p><p>오늘 배운 정리 비법을 우리 집, 우리 교실에서도 실천해 봐요.</p>' : ''}
+    ${win ? '<p>오늘 배운 정리 비법을 우리 집, 우리 교실에서도 실천해 봐요.</p>' : ''}
     <div class="row"><button class="btn alt" id="again">↻ 다시 도전</button><button class="btn big" id="home">🏠 방으로</button></div>
   </div>`);
   if (win) confetti();
