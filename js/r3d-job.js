@@ -90,7 +90,7 @@
     const DN = 3, dust = A.dust.map(d => {
       const g = M.cloud(); g.position.set(d[0], d[1], d[2]); scene.add(g);
       const ring = mesh(new T.RingGeometry(0.5, 0.66, 28), new T.MeshBasicMaterial({ color: '#e8974a', transparent: true, opacity: 0.9, depthWrite: false, depthTest: false }), d[0], d[1] + 0.3, d[2], scene); ring.visible = false; ring.renderOrder = 8;
-      const s = { g, ring, x: d[0], y: d[1], z: d[2], hits: 0, gone: false, first: true, near: () => pd(d[0], d[2]) < 2.3, on: () => !s.gone && (tool === 'duster' || !tool), ready: () => tool === 'duster', get text() { return `🪶 톡톡 털기 ${s.hits}/${DN}`; }, act: () => tap(s) };
+      const s = { g, ring, x: d[0], y: d[1], z: d[2], hits: 0, gone: false, first: true, near: () => pd(d[0], d[2]) < 2.7, on: () => !s.gone && (tool === 'duster' || !tool), ready: () => tool === 'duster', get text() { return `🪶 톡톡 털기 ${s.hits}/${DN}`; }, act: () => tap(s) };
       add(new T.SphereGeometry(0.6, 8, 6), d[0], d[1] + 0.2, d[2], s); return s;
     });
     function tap(s) {
@@ -151,7 +151,7 @@
     const endBtn = document.createElement('button'); endBtn.className = 'btn alt jobend'; endBtn.textContent = '여기까지 하기'; endBtn.style.display = 'none';
     $('.hud-s').appendChild(endBtn); endBtn.onclick = () => { if (closing || scrub || busy || C.busy || C.held) return; SFX.tap(); wrap(); };
     function refresh() {
-      const n = [wx != null ? '🪟' + (airy ? '✔' : '✖') : '', `📦 ${items.length - C.left}/${items.length}`, dust.length ? `🪶 ${dust.length - left3('duster')}/${dust.length}` : '', `${A.leaves ? '🍂' : '🧹'} ${piles.filter(q => q.gone).length}/${piles.length + under.filter(u => !u.out).length}`, stains.length ? `🧽 ${stains.length - left3('mop')}/${stains.length}` : ''].filter(Boolean).join('  ');
+      const n = [wx != null ? '🪟' + (airy ? '✔' : '✖') : '', `📦 ${items.length - C.left}/${items.length}`, dust.length ? `🪶 ${dust.length - left3('duster')}/${dust.length}` : '', `${A.leaves ? '🍂' : '🧹'} ${piles.filter(q => q.gone).length}/${piles.length + under.filter(u => !u.out).length}`, stains.length ? `🧽 ${stains.length - left3('mop')}/${stains.length}` : ''].filter(Boolean).map(v => v.replace(/ /g, '\u00a0')).join('  ');
       if (n !== lastSub) { lastSub = n; const s = $('#sub'); if (s) { s.textContent = n; s.classList.add('jobsub'); } }
       endBtn.style.display = pct() >= 80 && pct() < 100 && !closing ? '' : 'none'; C.hud();
     }
@@ -181,7 +181,7 @@
     function quiz(i) {
       if (i >= job.ask.length) return onNext();
       const [id, q] = job.ask[i], z = BOSS_Q.find(x => x.q === q), j = JOB.by(id), el = $('#quiz'); let done = false;
-      setTip('', `도서관을 열며 · 이웃들의 물음 ${i + 1}/${job.ask.length}`); el.classList.remove('hide');
+      setTip('', `도서관을 열며 · 이웃들의 물음 ${i + 1}/${job.ask.length}`); el.classList.remove('hide');  $("#bubble").classList.add("hide");
       el.innerHTML = `<div class="qcard">${JOB.face(j)}<h3>${esc(j.who)}: 「${esc(q)} 맞나요?」</h3><p class="ex" id="ex"></p></div><div class="row"><button class="btn alt qa" data-a="1">⭕ 맞아요</button><button class="btn alt qa" data-a="0">❌ 아니에요</button></div>`;
       el.onclick = e => {
         const b = e.target.closest('.qa'); if (!b || done) return; done = true;
@@ -236,7 +236,7 @@
       },
       /* 점검 봇용: 남은 일을 하나씩 해요 */
       get closing() { return closing; }, get pct() { return pct(); }, kinds, dust, piles, stains, items, get tool() { return tool; },
-      take, putTool, openWindow, tap, sweep, wiped, C,
+      targets, take, putTool, openWindow, tap, sweep, wiped, C,
       screen(x, y, z) { const r = V.holder.getBoundingClientRect(), c = V.px(new T.Vector3(x, y, z)); return { x: r.left + c.x, y: r.top + c.y }; },
       goto(x, z) { p.set(x, 0, z); },
       next() {

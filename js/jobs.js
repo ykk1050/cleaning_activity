@@ -274,7 +274,7 @@ const JOB = (() => {
       ${first && j.gift ? `<p class="r-gift">🎁 ${j.gift.e} ${esc(j.gift.n)}</p>` : ''}
       ${first && fresh ? `<p class="r-gift">📬 게시판에 새 의뢰가 왔어요!</p>` : ''}
       ${first && j.big ? '<p class="r-gift">🎨 새 벽지 「황금」이 열렸어요! (나의 방 → 🎨)</p>' : ''}
-      <p class="r-line">점수 <b>${st.score}</b> · 잘못 놓은 물건 ${st.mistakes}번 · 가장 긴 연속 ${st.maxCombo}번</p>
+      <p class="r-line">점수 <b>${st.score}</b> · 실수 ${st.mistakes}번 · 가장 긴 연속 ${st.maxCombo}번</p>
       <ul class="rules small">${notes.map(t => `<li>${t}</li>`).join('')}</ul>${DEX.freshHtml()}
       <div class="row"><button class="btn alt" id="again">↻ 다시 하기</button><button class="btn big" id="home">📋 게시판으로</button></div></div>`);
     confetti();

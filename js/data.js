@@ -363,7 +363,7 @@ const RUGS = [
   { id: 'purple', name: '보라', e: '🔮', n: 14, rg: ['#c6aef5', '#e6dcff'] },
   { id: 'gold', name: '왕관', e: '👑', boss: 3, rg: ['#ffcf4a', '#ffe99a'] }
 ];
-const deLock = o => (o.boss ? (o.boss >= 3 ? '도서관 의뢰 ★3' : '도서관 의뢰') : '★' + o.n);
+const deLock = o => (o.boss ? (o.boss >= 3 ? '도서관 의뢰나 상식 퀴즈 ★3' : '도서관 의뢰나 상식 퀴즈') : '★' + o.n);
 const deOpen = o => (o.boss ? save.boss >= o.boss || ((save.jobs && save.jobs.library) ? save.jobs.library.stars : 0) >= o.boss : totalStars() >= (o.n || 0));
 // 지금 방에 적용된 꾸미기 (잠긴 것을 골라 두었거나 저장이 이상하면 기본으로)
 function decoNow() {
