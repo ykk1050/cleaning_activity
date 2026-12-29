@@ -820,6 +820,6 @@
     }
   }];
 
-  // 다른 화면(청소·방·결전)에서도 쓰는 모형
+  // 다른 화면(청소·방)에서도 쓰는 모형
   R3.models = { umbrella, foldedUmbrella, stoodUmbrella, soccer, bear, puzzle, blanket, socks, emptyBox, lay, book, sheet, can, banana, tile, F, openBox, table, folded, hung, bookUp, mirror };
 })();
