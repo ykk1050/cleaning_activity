@@ -465,3 +465,6 @@ img.jb-face{width:5.6rem;height:5.6rem;border-radius:50%;border:.2rem solid #fff
 .card-big.jb-res{padding-bottom:0}
 .jb-res .row{position:sticky;bottom:0;background:#fff;padding:.5rem 0 1rem;box-shadow:0 -.6rem .6rem #fff}
 .r3d-quiz .jb-face{float:left;width:4.4rem;height:4.4rem;margin-right:1rem}
+/* 타임어택의 시간 막대는 윗줄 가운데에 두어, 계절 표시와 방 안 이름표를 가리지 않게 해요 */
+.r3d.rush .rush-time{position:absolute;top:1.1rem;left:19rem;right:14rem;margin:0}
+@media (max-width:700px){.r3d.rush .rush-time{position:relative;top:0;left:0;right:0;margin:.4rem 1rem 0}.r3d.rush .season-badge{margin-top:2.4rem}}

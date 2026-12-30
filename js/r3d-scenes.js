@@ -632,10 +632,10 @@
     places: {
       bed: { x: -4.5, z: -3.1, w: 2.8, d: 3.7, ly: 2.3, build: F.bed },
       desk: { x: -0.6, z: -4.35, w: 2.6, d: 1.2, ly: 2.55, build: F.desk },
-      toy: { x: 3.9, z: -4.2, w: 2.0, d: 1.3, ly: 2.25, build: F.toy },
+      toy: { x: 3.9, z: -4.2, w: 2.0, d: 1.3, ly: 2.25, build: F.toy, slots: [[0.45, 0.8, 0.1]] },
       umb: { x: 5.3, z: -0.9, w: 0.9, d: 0.9, ly: 2.2, build: F.umb },
       wash: { x: -5.1, z: 1.9, w: 1.3, d: 1.3, ly: 1.9, build: g => F.basket(g) },
-      make: { x: 4.6, z: 3.3, w: 1.9, d: 1.1, ly: 1.85, build: F.make }
+      make: { x: 4.6, z: 3.3, w: 1.9, d: 1.1, ly: 1.85, build: F.make, slots: [[0.5, 0.9, 0.1]] }
     },
     look: {
       '마른 접이우산': { make: () => foldedUmbrella(), stored: () => stoodUmbrella(), slot: [0, 0.06, 0] },

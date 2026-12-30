@@ -3,7 +3,7 @@
 (function () {
   const START = 90, PENALTY = 5;
   const RUSH_M = { id: 'rush', title: '대청소 타임어택', type: 'rush' };
-  const DESK = { sort: 10, ox: 3, order: 1, quiz: 2, scrub: 2, fold: 2 }; // 나오는 비율
+  const DESK = { sort: 10, ox: 3, tablet: 2, clean: 2, fold: 2 }; // 나오는 비율
   let run = null;
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const live = R => run === R && !R.over && cur && cur.st === R;
@@ -38,7 +38,22 @@
     updHud(R); paint(R); setTip('bad', `❌ -${PENALTY}초! ${tip || ''}`);
   }
 
-  /* ---------- 과제들 ---------- */
+  /* ---------- 과제들 ----------
+     물건 정리·태블릿·청소·옷 개기는 미션 화면을 그대로 불러 써요. 손질과 손동작을 줄이지 않아요. */
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function remember(R, n) { R.recent.push(n); if (R.recent.length > 12) R.recent.shift(); }
+  // 미션 화면이 타임어택에 알려 주는 것들
+  function hooks(R, o) {
+    const n = R.n, now = () => live(R) && R.n === n; // 지난 과제가 늦게 보내는 알림은 버려요
+    return Object.assign({
+      st: R, head: head(),
+      hud() { if (now()) { updHud(R, `맞힌 것 ${R.done}`); paint(R); } },
+      // 손질·청소 한 단계를 마칠 때마다 시간을 더해서, 과정이 길어도 손해가 없게 해요
+      step(sec) { if (now()) { R.time = Math.min(START, R.time + Math.max(1, (sec || 5) - Math.floor(R.done / 12))); paint(R); } }, // 뒤로 갈수록 줄어요
+      miss(text) { if (now()) wrong(R, text); }
+    }, o);
+  }
+
   function taskSort(R) {
     const rounds = [];
     MISSIONS.filter(m => m.type === 'sort' && m.id !== 'digital').forEach(m => m.rounds.forEach((r, ri) => { if (r.type !== 'fold') rounds.push({ m, r, ri }); }));
@@ -50,43 +65,52 @@
         const c = pick(rounds); m = c.m; ri = c.ri; r = resolveRound(c.r); it = pick(drawItems(r)); rare = false;
       }
     } while (R.recent.includes(it.n) && ++i < 8);
-    R.recent.push(it.n); if (R.recent.length > 12) R.recent.shift();
-    const good = r.zones.find(z => z.id === it.to);
-    const zones = shuffle([good].concat(shuffle(r.zones.filter(z => z !== good)).slice(0, 2)));
-    const ctx = r.season ? `${r.season === 'summer' ? '☀️ 지금은 여름' : '❄️ 지금은 겨울'}` : r.today ? `${r.todayE || '📅'} 오늘은 ${r.today}` : '';
-    let ready = !it.prep;
-    const question = `<p class="rush-q">${rare ? '⭐ 드문 물건! ' : ''}${m.icon} 어디에 둘까요?${ctx ? ` <em>${esc(ctx)}</em>` : ''}</p>`;
+    remember(R, it.n);
+    const h = hooks(R, {
+      round: r, items: [it], look: rare && three() ? { make: Rush3D.rareLook(it.n) } : null,
+      tip: `${rare ? '⭐ 드문 물건! ' : ''}${m.icon} 「${it.n}」 — ${it.prep ? '손질하고 ' : ''}알맞은 곳에 두어요!`,
+      done: tip => right(R, tip, 6)
+    });
+    const st = { m, ri, combo: 0, rush: h };
     if (three()) {
-      frame(R, '');
-      const ask = `${rare ? '⭐ 드문 물건! ' : ''}${ctx ? ctx + ' · ' : ''}물건을 들고 알맞은 곳으로 옮겨요!${ready ? '' : ' (든 다음 한 번 더 눌러 손질)'}`;
-      let view = null;
-      const prep3 = () => { if (ready || R.lock) return; ready = true; SFX.prep(); view.prepped(); setTip('ok', '👍 ' + it.prep.done); };
-      const choose3 = id => {
-        if (R.lock) return;
-        if (!ready) return wrong(R, `들고 있는 물건을 눌러 「${it.prep.label}」 먼저!`);
-        if (id !== it.to) { view.nope(id); return wrong(R, it.hint || good.desc); }
-        view.fly(id); DEX.add(m.id, it.n); right(R, it.tip, 6); // 걸어서 옮기는 시간만큼 더 줘요
+      R3.sortRound(st);
+      const d = R3.debug;
+      R.solve = () => { if (!d.held) { d.take(0); d.scrub(); } d.put(it.to); };
+    } else { sortRound(st); R.solve = () => h.solve(); }
+    h.hud(); R.goal = it;
+  }
+
+  function taskTablet(R) {
+    const m = MISSIONS.find(v => v.id === 'digital'), pool = m.rounds[0].items.concat(DEX.RARE.filter(o => o.m === m.id));
+    // 앱 두 개와 사진·영상 두 개를 한 번에 정리해요
+    const two = app => shuffle(pool.filter(o => /앱$/.test(o.n) === app)).sort((a, b) => R.recent.includes(a.n) - R.recent.includes(b.n)).slice(0, 2);
+    const items = two(true).concat(two(false)); items.forEach(o => remember(R, o.n));
+    const h = hooks(R, {
+      items, tip: '📱 앱은 꾹 눌러 폴더나 「삭제」로 끌고, 사진·영상은 갤러리에서 골라 앨범에 넣거나 지워요!',
+      done: tip => right(R, tip, 6)
+    });
+    startTablet(m, h); R.goal = items[0];
+    R.solve = () => window.TABLET.auto();
+  }
+
+  function taskClean(R) {
+    const m = MISSIONS.find(v => v.id === 'clean'), h = hooks(R, { done: tip => right(R, tip, 10) });
+    R.cleaned = R.n;
+    if (three()) {
+      R3.clean(m, h);
+      const d = R3.debug;
+      R.solve = async () => { for (let g = 0; g < 500 && live(R) && !R.lock && R3.debug === d; g++) { const s = d.next(); await sleep(s === 'wait' || s === 'quiz' ? 300 : 120); } };
+    } else {
+      startClean(m, h);
+      R.solve = async () => {
+        for (let k = 0; k < m.order.length; k++) { const b = $(`.ocard[data-k="${k}"]`); if (b) b.click(); await sleep(60); }
+        await sleep(1700);
+        for (const d of $$('.dust')) { for (let k = 0; k < 3; k++) d.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: d.getBoundingClientRect().left + d.offsetWidth / 2, clientY: d.getBoundingClientRect().top + d.offsetHeight / 2 })); }
+        await sleep(1500);
+        for (const q of (m.qz || m.quiz)) { const b = $(`.qa[data-i="${q.ok}"]`); if (b) b.click(); await sleep(1700); }
       };
-      view = Rush3D.sort({ mid: m.id, ri, it, zones, onPrep: prep3, onChoose: choose3 });
-      setTip('', ask); R.at = id => view.screen(id); R.goal = it;
-      R.solve = () => { prep3(); choose3(it.to); };
-      return;
     }
-    const cardHtml = () => `<span class="ce">${icon(ready && it.prep ? it.prep.e || it.e : it.e)}</span><span class="cn">${esc(ready && it.prep ? it.prep.n || it.n : it.n)}</span>${ready ? '' : `<span class="cp">👆 ${esc(it.prep.label)}</span>`}`;
-    frame(R, question + `
-      <button class="card rush-card${rare ? ' rare' : ''}" id="rcard">${cardHtml()}</button>
-      <div class="rush-zones">${zones.map(z => `<button class="zone" data-z="${z.id}" style="--zc:${z.c}"><span class="ze">${icon(z.e)}</span><b>${esc(z.name)}</b><small>${esc(z.desc)}</small></button>`).join('')}</div>`);
-    setTip('', ready ? '알맞은 곳을 눌러요!' : '먼저 물건을 눌러 손질해요!');
-    const prep = () => { if (ready || R.lock) return; ready = true; SFX.prep(); $('#rcard').innerHTML = cardHtml(); setTip('ok', '👍 ' + it.prep.done); };
-    const choose = id => {
-      if (R.lock) return;
-      if (!ready) return wrong(R, `먼저 물건을 눌러 「${it.prep.label}」를 해요.`);
-      if (id !== it.to) return wrong(R, it.hint || good.desc);
-      DEX.add(m.id, it.n); right(R, it.tip, 3);
-    };
-    $('#rcard').onclick = prep;
-    $('.rush-zones').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b) choose(b.dataset.z); });
-    R.solve = () => { prep(); choose(it.to); };
+    h.hud();
   }
 
   function taskOx(R) {
@@ -100,57 +124,6 @@
     R.solve = () => choose(q.a);
   }
 
-  function choiceTask(R, title, question, opts, ok, tip) {
-    frame(R, `<p class="rush-q">${title}</p><div class="qcard"><h3>${esc(question)}</h3></div>
-      <div class="qans">${opts.map((a, i) => `<button class="btn alt qa" data-i="${i}">${esc(a)}</button>`).join('')}</div>`);
-    setTip('', '알맞은 답을 골라요!');
-    const choose = i => {
-      if (R.lock) return;
-      if (i === ok) return right(R, tip, 3);
-      const b = $(`.qa[data-i="${i}"]`); if (b.disabled) return; b.disabled = true; b.classList.add('wrong'); wrong(R);
-    };
-    $('.qans').addEventListener('click', e => { const b = e.target.closest('.qa'); if (b) choose(+b.dataset.i); });
-    R.solve = () => choose(ok);
-  }
-  function taskOrder(R) {
-    const o = MISSIONS.find(m => m.id === 'clean').order, i = Math.floor(Math.random() * (o.length - 1)), next = o[i + 1];
-    const opts = shuffle([next].concat(shuffle(o.filter((v, k) => k !== i && k !== i + 1)).slice(0, 2)));
-    choiceTask(R, '🧹 청소 순서', `「${o[i].n}」 바로 다음에 할 일은?`, opts.map(v => v.n), opts.indexOf(next), next.n + '!');
-  }
-  function taskQuiz(R) {
-    const q = pick(MISSIONS.find(m => m.id === 'clean').quiz);
-    choiceTask(R, '🌬️ 청소 퀴즈', q.q, q.a, q.ok, q.tip);
-  }
-
-  function taskScrub(R) {
-    if (three()) {
-      frame(R, '');
-      const view = Rush3D.scrub(() => right(R, '반짝반짝!', 4));
-      setTip('', '🧽 바닥 얼룩을 손가락으로 쓱쓱 문질러요! (톡톡 눌러도 돼요)');
-      R.solve = () => view.solve();
-      R.spot = () => view.screen();
-      return;
-    }
-    let left = 4, down = false, last = 0;
-    const dust = Array.from({ length: left }, (v, i) => `<i class="dust" data-hp="4" style="left:${(8 + i * 23 + Math.random() * 5).toFixed(1)}%;top:${(15 + Math.random() * 45).toFixed(1)}%"><b></b><b></b></i>`).join('');
-    frame(R, `<p class="rush-q">🧽 먼지를 닦아요!</p><div class="stage floor rush-floor" id="floor">${dust}</div>`);
-    setTip('', '손가락으로 쓱쓱 문질러요! (톡톡 눌러도 돼요)');
-    const floor = $('#floor');
-    function hit(el, n) {
-      if (R.lock || !el || !el.classList.contains('dust') || el.dataset.gone) return;
-      const hp = +el.dataset.hp - n; el.dataset.hp = hp;
-      el.style.opacity = Math.max(0.25, hp / 4); el.style.transform = `scale(${0.6 + Math.max(0, hp) / 10})`;
-      if (hp > 0) return SFX.tone(300 + Math.random() * 200, 0.04, 'triangle', 0.05);
-      el.dataset.gone = '1'; el.classList.add('poof'); setTimeout(() => el.remove(), 250);
-      if (--left === 0) right(R, '반짝반짝!', 4);
-    }
-    const at = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.dust') : null; };
-    floor.addEventListener('pointerdown', e => { down = true; hit(at(e), 2); });
-    floor.addEventListener('pointermove', e => { if (!down) return; const now = Date.now(); if (now - last < 45) return; last = now; hit(at(e), 1); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(v => floor.addEventListener(v, () => { down = false; }));
-    R.solve = () => $$('.dust', floor).forEach(d => hit(d, 4));
-  }
-
   function taskFold(R) {
     R.folding = true;
     foldRound({ get score() { return R.score; }, set score(v) { R.score = v; }, m: RUSH_M, ri: 0 }, {
@@ -161,11 +134,12 @@
     R.solve = () => window.FOLD.auto();
   }
 
-  const TASKS = { sort: taskSort, ox: taskOx, order: taskOrder, quiz: taskQuiz, scrub: taskScrub, fold: taskFold };
+  const TASKS = { sort: taskSort, ox: taskOx, tablet: taskTablet, clean: taskClean, fold: taskFold };
   function next(R) {
     const bag = [];
     Object.keys(DESK).forEach(k => {
       if (k !== 'sort' && (k === R.last || R.n < 2)) return; // 처음 두 번은 물건 정리, 같은 놀이는 연달아 안 나와요
+      if (k === 'clean' && R.cleaned && R.n - R.cleaned < 8) return; // 긴 청소는 가끔만
       for (let i = 0; i < DESK[k]; i++) bag.push(k);
     });
     const k = R.force || pick(bag);
@@ -213,7 +187,7 @@
     const best = (save.rush && save.rush.best) || 0;
     screen('intro', `<div class="card-big">
       <div class="ib-head"><span class="ib-e">⏱️</span><div><h2>대청소 타임어택</h2><p>${best ? `내 최고 기록 ${best}점` : '모든 미션이 섞여 나와요!'}</p></div></div>
-      <ul class="rules"><li>물건 정리, ○× 퀴즈, 얼룩 닦기, 옷 개기가 무작위로 나와요.</li><li>맞히면 시간이 늘고, 틀리면 ${PENALTY}초가 줄어요.</li><li>시작 시간은 ${START}초예요. 뒤로 갈수록 늘어나는 시간이 줄어요.</li><li>⭐ 드문 물건을 만나면 도감에 모아 보세요.</li></ul>
+      <ul class="rules"><li>물건 정리, 태블릿 정리, 청소, 옷 개기, ○× 퀴즈가 무작위로 나와요.</li><li>손질도 청소도 미션에서 하던 그대로 해요.</li><li>맞히거나 한 단계를 마치면 시간이 늘고, 틀리면 ${PENALTY}초가 줄어요.</li><li>시작 시간은 ${START}초예요. 뒤로 갈수록 늘어나는 시간이 줄어요.</li><li>⭐ 드문 물건을 만나면 도감에 모아 보세요.</li></ul>
       <div class="row"><button class="btn alt" id="back">← 방으로</button><button class="btn big" id="go">시작!</button></div>
     </div>`);
     $('#back').onclick = () => { SFX.tap(); showHub(); };
