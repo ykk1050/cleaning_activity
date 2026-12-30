@@ -1,6 +1,6 @@
 'use strict';
 /* 반짝반짝 정리 대작전: 게임 엔진 */
-const VERSION = 'v1.042';
+const VERSION = 'v1.043';
 const CREATOR = `Created by gamtudyssam using AI · ${VERSION}`;
 const SAVE_KEY = 'tidyQuestSave1';
 
@@ -198,26 +198,26 @@ function showTitle() {
       <button class="btn alt" id="opt">⚙ 설정</button>
     </div>
     ${footHtml()}`);
-  $('#start').onclick = () => { SFX.tap(); if (save.jobIntro) showBoard(); else showStory(0); };
+  $('#start').onclick = () => { SFX.tap(); if (save.jobIntro) showHub(); else showStory(0); };
   $('#opt').onclick = () => { SFX.tap(); openMenu('title'); };
 }
 
 const STORY = [
   ['🏫', '학교에 새 동아리가 생겼어요.', '이름은 「제자리」. 정리가 어려운 이웃을 돕는 동아리예요.'],
   ['📬', '게시판에 첫 편지들이 도착했어요.', '이삿짐, 옷장, 교실… 저마다 사연이 있는 방이에요.'],
-  ['🧹', '편지를 고르고, 그 방으로 가요!', '정리가 처음이라면 「나의 방」에서 먼저 연습해도 좋아요.']
+  ['🧹', '먼저 「나의 방」에서 연습해요!', '준비가 되면 「의뢰 게시판」에서 편지를 골라 그 방으로 가요.']
 ];
 function showStory(i) {
   const s = STORY[i];
   screen('story', `<div class="story-card">
     <div class="st-e">${s[0]}</div>
     <h2>${s[1]}</h2><p>${s[2]}</p>
-    <button class="btn big" id="nx">${i < STORY.length - 1 ? '다음 ▶' : '게시판 보기'}</button>
+    <button class="btn big" id="nx">${i < STORY.length - 1 ? '다음 ▶' : '나의 방으로'}</button>
   </div>`);
   $('#nx').onclick = () => {
     SFX.tap();
     if (i < STORY.length - 1) showStory(i + 1);
-    else { save.intro = save.jobIntro = true; store(); showBoard(); }
+    else { save.intro = save.jobIntro = true; store(); showHub(); }
   };
 }
 
@@ -347,7 +347,7 @@ function showHub(decoMode) {
       <p class="p-hint">방에서 이름표를 누르거나 아래에서 연습할 것을 골라요.</p>
       <div class="mlist">
         ${MISSIONS.map(m => `<button class="mbtn${starsOf(m.id) ? ' done' : ''}" data-m="${m.id}"><span class="me">${m.icon}</span><span class="mt">${esc(m.title)}</span><span class="ms">${starText(starsOf(m.id))}</span></button>`).join('')}
-        <div class="mrow two"><button class="mbtn board" data-m="board"><span class="me">📋</span><span class="mt">의뢰 게시판</span></button><button class="mbtn" data-m="boss"><span class="me">❓</span><span class="mt">상식 퀴즈</span><span class="ms">${save.boss ? '🏅' : ''}</span></button></div>
+        <div class="mrow two"><button class="mbtn board" data-m="board"><span class="me">📋</span><span class="mt">의뢰 게시판</span><span class="ms">${JOBS.filter(j => JOB.rec(j.id)).length}/${JOBS.length}</span></button><button class="mbtn" data-m="boss"><span class="me">❓</span><span class="mt">상식 퀴즈</span><span class="ms">${save.boss ? '🏅' : ''}</span></button></div>
         <div class="mrow"><button class="mbtn extra" data-m="closetplay"><span class="me">👕</span><span class="mt">나의 옷장<small>${save.closet && save.closet.best ? '최고 ' + save.closet.best : '정리하기'}</small></span></button><button class="mbtn extra" data-m="rush"><span class="me">⏱️</span><span class="mt">타임어택<small>${save.rush && save.rush.best ? '최고 ' + save.rush.best : '도전!'}</small></span></button><button class="mbtn extra" data-m="dex"><span class="me">📖</span><span class="mt">정리 도감<small>${DEX.count()}/${DEX.catalog().length}</small></span></button></div>
       </div>
       <div class="rewards" aria-label="꾸미기 보상">${REWARDS.map(r => `<span class="rw${total >= r.n ? ' on' : ''}" title="${esc(r.name)}">${total >= r.n ? r.e : '🎁'}<small>★${r.n}</small></span>`).join('')}</div>
